@@ -44,6 +44,7 @@ Paste LaTeX wrapped in `$…$`, `$$…$$`, `\(…\)` or `\[…\]` with **Ctrl+V*
 | `v_{i+1}`, `M_{i,j}`, `v_{[i]}` | Indices: an expression, or one name in brackets |
 | `\sqrt{x}`, `\sqrt[3]{x}` | Roots |
 | `\alpha`, `\Delta`, `\pi`, `\infty` | Greek letters and ∞ |
+| `\varphi`, `\phi` | The curly φ and the straight ϕ: two different names, as in LaTeX |
 | `\sin x`, `\ln(x)`, `\max(a, b)` | Functions, with or without parentheses |
 | `a \cdot b`, `a \times b`, `2x`, `q\,L` | Multiplication |
 | `\left( … \right)`, `\left| x \right|` | Parentheses, absolute value |

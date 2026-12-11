@@ -583,6 +583,9 @@ object Editor {
         return withDraft(s, d.copy(text = d.text.substring(0, k) + g + d.text.substring(k + 1)))
     }
 
+    /** The Greek letter for a Latin one (`a` → `α`, `j` → `ϕ`), or back; null for any other character. */
+    fun greekToggle(c: Char): Char? = GREEK[c] ?: LATIN[c]
+
     private fun atEnd(s: EditState) = s.cursor.side == Side.RIGHT
 
     /** `Ctrl+B` toggles bold, `Ctrl+I` italic (plain); a name with neither is upright. */

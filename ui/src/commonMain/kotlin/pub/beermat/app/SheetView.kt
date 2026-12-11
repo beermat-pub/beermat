@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -119,6 +120,8 @@ fun SheetView(
     // The last click (time, place), to tell a double click: kept here, as the mouse handler below starts
     // again whenever the layout changes, which the first click of a double click does.
     val lastClick = remember { object { var value: Triple<Long, Float, Float>? = null } }
+    // Whether the text field over a region has the keyboard: until it has, what is typed is kept for it.
+    val textFocused = remember { object { var value = false } }
     var tableMenu by remember { mutableStateOf<Offset?>(null) }
     var imageMenu by remember { mutableStateOf<Pair<Offset, Int>?>(null) }
     val layout = session.layout.also { revision }
@@ -164,6 +167,9 @@ fun SheetView(
                     .focusable()
                     .onPreviewKeyEvent { e ->
                         if (session.textEditing != null) {
+                            // The field is inside this box, so its keys pass here first: once it has the keyboard, they are its own
+                            // (kept for its end, they went there wherever the caret was: issue #18).
+                            if (textFocused.value) return@onPreviewKeyEvent false
                             // Typed before the text field has the keyboard (a word that has just become text): kept for it.
                             val c = Keys.character(e) ?: return@onPreviewKeyEvent false
                             session.pendingText += c
@@ -288,7 +294,7 @@ fun SheetView(
                         c.restore()
                     }
                 }
-                session.textEditing?.let { (index, statement) -> TextEditor(session, index, statement, scale, left, density, onChange, session.pendingCount, onClosed = { focus.requestFocus() }) }
+                session.textEditing?.let { (index, statement) -> TextEditor(session, index, statement, scale, left, density, onChange, session.pendingCount, onFocus = { textFocused.value = it }, onClosed = { focus.requestFocus() }) }
                 mulMenu?.takeIf { it.second.op == Op.DIV }?.let { (at, div) ->
                     DivisionMenu(at, div, onDismiss = { mulMenu = null }) { style ->
                         mulMenu = null
@@ -474,7 +480,7 @@ private fun DivisionMenu(at: Offset, div: Apply, onDismiss: () -> Unit, onPick: 
 
 /** A text region, a plot's YAML, or a statement that doesn't parse, edited as plain text over its place on the page. */
 @Composable
-private fun TextEditor(session: Session, index: Int, statement: Int?, scale: Float, left: Float, density: Float, onChange: () -> Unit, pending: Int, onClosed: () -> Unit) {
+private fun TextEditor(session: Session, index: Int, statement: Int?, scale: Float, left: Float, density: Float, onChange: () -> Unit, pending: Int, onFocus: (Boolean) -> Unit, onClosed: () -> Unit) {
     val layout = session.layout
     val view = layout.views.getOrNull(index) ?: return
     val piece = layout.pieces[index].firstOrNull() ?: return
@@ -518,13 +524,26 @@ private fun TextEditor(session: Session, index: Int, statement: Int?, scale: Flo
             Modifier.fillMaxWidth()
                 .background(if (latex) Color(0xFFF0F6FF) else Color(0xFFFFFDF0))
                 .focusRequester(focus)
-                .onFocusChanged { if (focused && !it.isFocused && !finished) { if (latex) latexDone(leaving = true) else done() }; focused = it.isFocused }
+                .onFocusChanged {
+                    onFocus(it.isFocused)
+                    if (focused && !it.isFocused && !finished) { if (latex) latexDone(leaving = true) else done() }
+                    focused = it.isFocused
+                }
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when {
                         latex && e.key == K.Escape -> { finished = true; session.guard(Unit) { session.cancelLatex() }; onChange(); onClosed(); true }
                         latex && (e.key == K.Enter || e.key == K.NumPadEnter || (e.key == K.L && e.isCommandPressed)) -> { latexDone(leaving = false); if (finished) onClosed(); true }
                         !latex && (e.key == K.Escape || (e.key == K.Enter && e.isCommandPressed)) -> { done(); onClosed(); true }
+                        // Ctrl+G, as in math: the letter before the caret becomes Greek, or back (a plot's `x: 0 .. 2*π`; issue #19).
+                        e.key == K.G && e.isCommandPressed && !e.isShiftPressed -> {
+                            val k = text.selection.start - 1
+                            val g = text.text.getOrNull(k)?.let(Editor::greekToggle)
+                            if (g != null && text.selection.collapsed) {
+                                text = text.copy(text = text.text.substring(0, k) + g + text.text.substring(k + 1))
+                            }
+                            true
+                        }
                         else -> false
                     }
                 },

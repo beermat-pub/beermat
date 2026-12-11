@@ -25,7 +25,7 @@ axes:
 
 ## Inserting
 
-`@` on an empty spot of the page, Insert → X-Y plot, or the `∿` button on the Insert palette puts a working example at the crosshair (sin x from 0 to 2π), opened as its YAML to change. Clicking a plot opens its YAML again; leaving it (Escape, or clicking elsewhere) draws it. A form for the settings may come later; the YAML is what the file holds.
+`@` on an empty spot of the page, Insert → X-Y plot, or the `∿` button on the Insert palette puts a working example at the crosshair (sin x from 0 to 2π), opened as its YAML to change. Clicking a plot opens its YAML again; leaving it (Escape, or clicking elsewhere) draws it. In the YAML, as in a text region, `Ctrl+G` turns the letter before the caret Greek (`p` → `π`), and `_` starts a name's subscript (`σ_max`), as in the [linear syntax](syntax.md). A form for the settings may come later; the YAML is what the file holds.
 
 ## Evaluation
 

@@ -119,7 +119,8 @@ Each toolbar button does exactly what its keys do, and its tooltip shows them. O
 | ρ | Greek ρ | a letter, then Ctrl+G |
 | σ | Greek σ | a letter, then Ctrl+G |
 | τ | Greek τ | a letter, then Ctrl+G |
-| φ | Greek φ | a letter, then Ctrl+G |
+| φ | Greek φ (curly phi) | f, then Ctrl+G |
+| ϕ | Greek ϕ (straight phi, a different name from φ) | j, then Ctrl+G |
 | ω | Greek ω | a letter, then Ctrl+G |
 | Δ | Greek Δ | a letter, then Ctrl+G |
 | Θ | Greek Θ | a letter, then Ctrl+G |

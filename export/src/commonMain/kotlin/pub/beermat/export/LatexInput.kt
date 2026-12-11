@@ -814,7 +814,7 @@ class LatexInput(private val units: Units = Units.BUILT_IN) {
         private val NUMBER_TIMES_TEN = Regex("""([0-9]+(?:\.[0-9]*)?)\s*\\times\s*10\^\{?(-?[0-9]+)\}?([ij]?)""")
 
         private val GREEK: Map<String, Char> = Latex.GREEK.entries.filter { it.value.startsWith("\\") }.associate { it.value.drop(1) to it.key } +
-            mapOf("varepsilon" to 'ε', "vartheta" to 'θ', "varphi" to 'φ', "varrho" to 'ρ', "varsigma" to 'ς', "varpi" to 'π')
+            mapOf("varepsilon" to 'ε', "vartheta" to 'θ',"varrho" to 'ρ', "varsigma" to 'ς', "varpi" to 'π')
 
         /** Commands that are letters in a name. */
         private val SYMBOL_LETTERS = mapOf("nabla" to "∇", "partial" to "∂")

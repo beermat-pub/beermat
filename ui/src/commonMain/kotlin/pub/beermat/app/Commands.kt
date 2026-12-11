@@ -111,7 +111,13 @@ object Commands {
         ),
         Palette(
             "Greek",
-            "αβγδεθλμπρστφωΔΘΣΦΩ".map { c -> cmd(c.toString(), "Greek $c", "a letter, then Ctrl+G", type(c)) } +
+            "αβγδεθλμπρστφϕωΔΘΣΦΩ".map { c ->
+                when (c) {
+                    'φ' -> cmd("φ", "Greek φ (curly phi)", "f, then Ctrl+G", type(c))
+                    'ϕ' -> cmd("ϕ", "Greek ϕ (straight phi, a different name from φ)", "j, then Ctrl+G", type(c))
+                    else -> cmd(c.toString(), "Greek $c", "a letter, then Ctrl+G", type(c))
+                }
+            } +
                 cmd("°", "Degree sign, for °C and °F (Δ°C for a difference)", "the ° key", type('°')),
         ),
         Palette(

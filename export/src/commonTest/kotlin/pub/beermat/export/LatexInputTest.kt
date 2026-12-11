@@ -55,6 +55,8 @@ class LatexInputTest {
             "\\rm P := 3",
             "\\bf F := [1; 2]",
             "α := 30 deg",
+            "φ := 30 deg",
+            "ϕ := φ + 1",
             "Δx := 2",
             "width := 3",
             "s := \"hello\"",
@@ -104,6 +106,14 @@ class LatexInputTest {
         assertEquals("σ := M/W", read("\\sigma = M / W").replace("∕", "/"))
         assertEquals("x^2 -> ?", read("x^2 \\to"))
         assertEquals("y := x^-1", read("y = x^{-1}"))
+    }
+
+    @Test
+    fun `the two phis are LaTeX's, phi straight and varphi curly`() {
+        assertEquals("ϕ := 1", read("\\phi = 1"))
+        assertEquals("φ := 1", read("\\varphi = 1"))
+        assertEquals("\\varphi", Latex().expr(Parser.parseExpression("φ")))
+        assertEquals("\\phi", Latex().expr(Parser.parseExpression("ϕ")))
     }
 
     @Test

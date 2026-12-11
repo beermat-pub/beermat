@@ -2,6 +2,12 @@
 
 Each version's section here becomes the notes of its release on GitHub ([docs/release.md](docs/release.md)).
 
+## 1.0.1 (not out yet)
+
+- **Both phis on the toolbar**: the curly φ (`f`, then Ctrl+G) and the straight ϕ (`j`, then Ctrl+G). They are two different names. In LaTeX, φ is now `\varphi` and ϕ is `\phi`, as LaTeX draws them, both when copying as LaTeX and when typing it.
+- **Ctrl+G in text**: in a text region and in a plot's settings, Ctrl+G turns the letter before the caret Greek, as in math, so a plot can run over `0 .. 2*π` ([#19](https://github.com/beermat-pub/beermat/issues/19)).
+- **Fixed**: typing in the middle of a text region or a plot's settings put the characters at the end instead, so a plot's range couldn't be changed ([#18](https://github.com/beermat-pub/beermat/issues/18)).
+
 ## 1.0.0
 
 The first public version of Beermat: an engineering worksheet where you write math on the page as you would on paper, with real units, and it works out the results. The worksheet, the editor, units, plots, symbolic algebra, printing, PDF and Word export, `.xmcd` import, the `beermat` command, AI assistants through MCP, [Beermat in the browser](https://beermat.pub/try), the VS Code extension, Python functions in a sheet, and the [manual](https://beermat.pub/docs/). The previews' notes, below, tell how it got here.

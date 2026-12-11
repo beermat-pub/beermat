@@ -36,7 +36,7 @@ The editor works on the expression tree, never on text: keystrokes insert or wra
 | `,` | the next argument of a call, or the second value of a range | |
 | `"` | a string (in an empty slot); in an empty spot of the page, a text region | |
 | `@` | in an empty spot of the page, an X-Y plot (a working example, opened as its YAML; also Insert → X-Y plot and the Insert palette) | |
-| `Ctrl+G` | the Greek letter for the character before the caret | `α` |
+| `Ctrl+G` | the Greek letter for the character before the caret (again, back to the Latin one). As in Mathcad, `f` gives the curly φ and `j` the straight ϕ (two different names; LaTeX's `\varphi` and `\phi`), `v` gives ϖ | `α` |
 | `Ctrl+B`, `Ctrl+I` | the current name bold, or italic (plain); with neither, upright | `\bf F` |
 | `Ctrl+Shift+K` | special text mode: every key goes into the name (`*`, `%`, `/`, spaces…) until `Ctrl+Shift+K` again; on an empty slot it starts a name. The status bar says when it is on; the toolbar's Style palette has it too | `` `θ*` `` |
 | `.` with nothing after it | an empty subscript: a different variable that looks just like the plain one | `x_` |
