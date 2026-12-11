@@ -364,6 +364,10 @@ class Evaluator(
             }
             is Call -> {
                 val id = target.fn as Id
+                if (Placeholder in target.args) {
+                    val error = EvalException("${display(id)}: a parameter needs a name", target, listOf(id))
+                    return Outcome.Failed(error) to scope.with(id, Binding.Broken(error.message!!, error.names))
+                }
                 val params = target.args.map { it as Id }
                 if (params.toSet().size != params.size) {
                     val error = EvalException("${display(id)}: a parameter name is repeated", target, listOf(id))

@@ -92,7 +92,7 @@ data class Draft(val kind: Kind, val text: String, val caret: Int, val style: Id
  * leaf is typed, [draft] holds its text and caret. [explicit] marks a selection widened with
  * Space, which operators then apply to as it is (instead of climbing by precedence).
  */
-data class Cursor(val path: Path, val side: Side = Side.RIGHT, val draft: Draft? = null, val explicit: Boolean = false)
+data class Cursor(val path: Path, val side: Side = Side.RIGHT, val draft: Draft? = null, val explicit: Boolean = false, val operator: Boolean = false)
 
 /** A statement being edited, and the cursor in it. The node at the cursor always mirrors its draft. */
 data class EditState(val statement: Statement, val cursor: Cursor) {
@@ -139,6 +139,7 @@ object Editor {
     fun key(s: EditState, k: Key): EditState? = checked {
         // `given` is a whole statement: it can only be deleted.
         if (s.statement == Given) return@checked if (k == Key.Backspace || k == Key.Delete) EditState.empty() else null
+        if (s.cursor.operator) return@checked operatorKey(s, k)
         when (k) {
             is Key.Type -> type(s, k.c)
             is Key.Ctrl -> ctrl(s, k.c, k.shift)
@@ -315,6 +316,13 @@ object Editor {
                 if (parent !is Apply || !climbs(parent, path.last(), op)) break
                 path = path.dropLast(1)
             }
+        } else if (s.cursor.side == Side.RIGHT) {
+            // A selection widened with Space, the right operand of the same `*` or `+`: a·b·c, not a·(b·c) (#14).
+            while (path.size > 1) {
+                val parent = Nodes.at(s.statement, path.dropLast(1))
+                if (parent !is Apply || parent.op != op || (op != Op.MUL && op != Op.ADD) || path.last() != 1) break
+                path = path.dropLast(1)
+            }
         }
         val sel = Nodes.at(s.statement, path) as? Expr ?: return null
         if (sel is Placeholder) return null
@@ -330,6 +338,8 @@ object Editor {
         if (p == Op.ABS || p == Op.ON_ERROR || p == Op.COLUMN) return false
         val rightmost = index == parent.args.size - 1
         if (!rightmost) return false
+        // What is typed in a fraction's denominator stays there until Space widens the selection: a/(b·c).
+        if (p == Op.DIV && parent.division == Division.STACKED) return false
         if (p.arity == 1) return p == Op.NEG || p == Op.POS || p == Op.NOT
         return p.precedence > op.precedence || (p.precedence == op.precedence && op != Op.POW)
     }
@@ -583,7 +593,7 @@ object Editor {
         return withDraft(s, d.copy(text = d.text.substring(0, k) + g + d.text.substring(k + 1)))
     }
 
-    /** The Greek letter for a Latin one (`a` → `α`, `j` → `ϕ`), or back; null for any other character. */
+    /** The Greek letter for a Latin one (`a` → `α`, `f` → `ϕ`, `j` → `φ`), or back; null for any other character. */
     fun greekToggle(c: Char): Char? = GREEK[c] ?: LATIN[c]
 
     private fun atEnd(s: EditState) = s.cursor.side == Side.RIGHT
@@ -604,7 +614,7 @@ object Editor {
     private fun backspace(s: EditState): EditState? {
         val d = s.cursor.draft
         if (d != null) {
-            if (d.caret == 0) return null
+            if (d.caret == 0) return backAtStart(s)
             val text = d.text.removeRange(d.caret - 1, d.caret)
             return if (text.isEmpty()) hole(s) else withDraft(s, d.copy(text = text, caret = d.caret - 1))
         }
@@ -612,9 +622,177 @@ object Editor {
         return when {
             node == Placeholder -> removeHole(s)
             node is Expr && Nodes.isLeaf(node) && s.cursor.side == Side.RIGHT -> Draft.of(node, true)?.let { backspace(withDraft(s, it)) }
+            node is Expr && Nodes.isLeaf(node) -> backAtStart(s)
             node is Expr -> hole(s)
             else -> null
         }
+    }
+
+    /**
+     * Backspace at the start of a leaf deletes what is drawn just before it: the opening
+     * parenthesis (both of them go), the minus sign, or the comma before an empty or one-leaf
+     * argument. Before an operator's right operand it selects the operator, which an operator key
+     * then replaces (#17).
+     */
+    private fun backAtStart(s: EditState): EditState? {
+        val st = commit(s)
+        var path = st.cursor.path
+        while (path.isNotEmpty()) {
+            val i = path.last()
+            val pp = path.dropLast(1)
+            if (pp.isEmpty()) {
+                val def = st.statement as? Define ?: return null
+                return if (i == 1 && def.value != Placeholder) EditState(st.statement, Cursor(pp, operator = true)) else null
+            }
+            when (val p = Nodes.at(st.statement, pp)) {
+                is Parens -> return unparen(st, pp)
+                is Apply -> when {
+                    p.args.size == 2 && i == 0 -> path = pp
+                    p.args.size == 2 && p.op in REPLACEABLE -> return EditState(st.statement, Cursor(pp, operator = true))
+                    p.op == Op.NEG || p.op == Op.POS -> {
+                        val placed = place(st.statement, pp, unwrapParens(p.args[0]))
+                        return startOf(EditState(placed.statement, Cursor(placed.path)), placed.path)
+                    }
+                    else -> return null
+                }
+                is Index -> if (i == 0) path = pp else return null
+                is Call -> return if (i >= 2) removeArgument(st, pp, i) else null
+                else -> return null
+            }
+        }
+        return null
+    }
+
+    /** The operators that Backspace selects, to be replaced by another. */
+    private val REPLACEABLE = setOf(Op.ADD, Op.SUB, Op.MUL, Op.DIV, Op.POW, Op.EQ, Op.NE, Op.LT, Op.LE, Op.GT, Op.GE)
+
+    /** The cursor at the start of the first leaf of [path]. */
+    private fun startOf(s: EditState, path: Path): EditState {
+        val leaf = Nodes.leaves(Nodes.at(s.statement, path)).firstOrNull()?.let { path + it } ?: path
+        return enter(s, leaf, atEnd = false)
+    }
+
+    /** The cursor at the end of the last leaf of [path]. */
+    private fun endOf(s: EditState, path: Path): EditState {
+        val leaf = Nodes.leaves(Nodes.at(s.statement, path)).lastOrNull()?.let { path + it } ?: path
+        return enter(s, leaf, atEnd = true)
+    }
+
+    /**
+     * The parentheses at [at] removed. Where they held a looser operator, the expression is then
+     * read as the text without them would be: a·(b + c) becomes a·b + c. In a fraction's denominator
+     * or an exponent, which group by their drawing, they simply go.
+     */
+    private fun unparen(s: EditState, at: Path): EditState {
+        val before = Nodes.leaves(s.statement).indexOf(s.cursor.path)
+        var statement = Nodes.set(s.statement, at, (Nodes.at(s.statement, at) as Parens).inner) as Statement
+        var path = at
+        while (path.size > 1) {
+            val node = Nodes.at(statement, path) as? Apply ?: break
+            val pp = path.dropLast(1)
+            val parent = Nodes.at(statement, pp) as? Apply ?: break
+            val i = path.last()
+            if (node.args.size != 2 || !needsParens(parent, i, node)) break
+            if ((parent.op == Op.DIV && parent.division == Division.STACKED || parent.op == Op.POW) && i == 1) break
+            val rotated = when {
+                parent.args.size == 2 && i == 1 -> node.copy(args = listOf(parent.copy(args = listOf(parent.args[0], node.args[0])), node.args[1]))
+                parent.args.size == 2 -> node.copy(args = listOf(node.args[0], parent.copy(args = listOf(node.args[1], parent.args[1]))))
+                else -> node.copy(args = listOf(parent.copy(args = listOf(node.args[0])), node.args[1]))
+            }
+            statement = Nodes.set(statement, pp, rotated) as Statement
+            path = pp
+        }
+        // Removing parentheses and re-associating keep the leaves in order: the cursor stays on the same one.
+        val leaf = Nodes.leaves(statement).getOrNull(before) ?: return EditState(statement, Cursor(at))
+        return enter(EditState(statement, Cursor(leaf)), leaf, atEnd = false)
+    }
+
+    /** Backspace at the start of argument [i] of the call at [pp]: an empty or one-leaf argument goes with its comma; a longer one is selected first. */
+    private fun removeArgument(s: EditState, pp: Path, i: Int): EditState? {
+        val call = Nodes.at(s.statement, pp) as Call
+        val arg = call.args[i - 1]
+        if (!Nodes.isLeaf(arg)) return EditState(s.statement, Cursor(pp + i, Side.RIGHT, explicit = true))
+        val statement = Nodes.set(s.statement, pp, call.copy(args = call.args.filterIndexed { k, _ -> k != i - 1 })) as Statement
+        return endOf(EditState(statement, Cursor(pp)), pp + (i - 1))
+    }
+
+    /**
+     * A key while an operator is selected ([Cursor.operator], after Backspace): another operator
+     * replaces it, both operands staying (`x := 3` and Ctrl+= is the comparison `x = 3`; `:` makes a
+     * comparison or a bare expression a definition again). Left and Backspace go to the end of the
+     * left operand, Right to the start of the right one; any other key works from there.
+     */
+    private fun operatorKey(s: EditState, k: Key): EditState? {
+        val path = s.cursor.path
+        val node = Nodes.at(s.statement, path)
+        val (a, b) = when (node) {
+            is Define -> node.target to node.value
+            is Apply -> node.args[0] to node.args[1]
+            else -> return null
+        }
+        fun binary(op: Op, division: Division = Division.STACKED): EditState {
+            val applied = Apply(op, a, b, division = division)
+            if (path.isEmpty()) return startOf(EditState(ExprStatement(applied), Cursor(listOf(0))), listOf(0, 1))
+            val placed = place(s.statement, path, applied)
+            return startOf(EditState(placed.statement, Cursor(placed.path)), placed.path + 1)
+        }
+        val leftEnd = if (path.isEmpty()) listOf(0) else path + 0
+        val rightStart = if (path.isEmpty()) listOf(1) else path + 1
+        return when (k) {
+            is Key.Type -> when (k.c) {
+                '+' -> binary(Op.ADD)
+                '-' -> binary(Op.SUB)
+                '*' -> binary(Op.MUL)
+                '/' -> binary(Op.DIV)
+                '÷' -> binary(Op.DIV, Division.OBELUS)
+                '∕' -> binary(Op.DIV, Division.SLASH)
+                '^' -> binary(Op.POW)
+                '<' -> binary(Op.LT)
+                '>' -> binary(Op.GT)
+                ':', '~' -> {
+                    val global = k.c == '~'
+                    when {
+                        node is Define -> if (node.global == global) null else startOf(EditState(node.copy(global = global), Cursor(listOf(1))), listOf(1))
+                        path == listOf(0) && s.statement is ExprStatement && Define.isDefinitionTarget(unwrapParens(a)) ->
+                            startOf(EditState(Define(unwrapParens(a), b, global), Cursor(listOf(1))), listOf(1))
+                        else -> null
+                    }
+                }
+                else -> key(startOf(s.copy(cursor = Cursor(rightStart)), rightStart), k)
+            }
+            is Key.Ctrl -> when (k.c) {
+                '=' -> binary(Op.EQ)
+                '/' -> binary(Op.DIV, Division.OBELUS)
+                '3' -> if (k.shift) null else binary(Op.NE)
+                '9' -> binary(Op.LE)
+                '0' -> binary(Op.GE)
+                else -> key(startOf(s.copy(cursor = Cursor(rightStart)), rightStart), k)
+            }
+            Key.Backspace, Key.Left -> endOf(s.copy(cursor = Cursor(leftEnd)), leftEnd)
+            Key.Right -> startOf(s.copy(cursor = Cursor(rightStart)), rightStart)
+            else -> key(startOf(s.copy(cursor = Cursor(rightStart)), rightStart), k)
+        }
+    }
+
+    // The clipboard.
+
+    /** What Ctrl+C copies while editing: a selection made with Space or a click on an operator, or else null (the whole statement). */
+    fun selection(s: EditState): Expr? {
+        val st = commit(s)
+        val node = st.node as? Expr ?: return null
+        if (st.cursor.path.isEmpty() || node == Placeholder) return null
+        return node.takeIf { st.cursor.explicit || !Nodes.isLeaf(it) }
+    }
+
+    /** Ctrl+X: the [selection] taken out, leaving an empty slot. */
+    fun cut(s: EditState): EditState? = checked { selection(s)?.let { hole(commit(s)) } }
+
+    /** Ctrl+V: [e] in the empty slot or in place of the [selection]; null where it can't go. */
+    fun paste(s: EditState, e: Expr): EditState? = checked {
+        val st = commit(s)
+        if (st.node != Placeholder && selection(st) == null) return@checked null
+        val placed = place(st.statement, st.cursor.path, e)
+        EditState(placed.statement, Cursor(placed.path, Side.RIGHT))
     }
 
     private fun delete(s: EditState): EditState? {
@@ -945,8 +1123,27 @@ object Editor {
             val dd = inside.cursor.draft ?: return st.copy(cursor = st.cursor.copy(side = Side.RIGHT))
             return moveCaret(inside, dd, +1)
         }
+        // At the end of what a bracket holds, Right steps out of the bracket first, so that what is
+        // typed next applies to all of it; at the very end it widens the selection, as Space (#13).
+        if (st.cursor.side == Side.RIGHT) bracketAround(st, last = true)?.let { return EditState(st.statement, Cursor(it, Side.RIGHT)) }
         val leaves = Nodes.leaves(st.statement)
-        return leaves.getOrNull(leaves.indexOf(leafOf(st)) + 1)?.let { enter(st, it, atEnd = false) }
+        return leaves.getOrNull(leaves.indexOf(leafOf(st)) + 1)?.let { enter(st, it, atEnd = false) } ?: widen(st)
+    }
+
+    /**
+     * The innermost bracket (parentheses, a call's, an index, |x|, a matrix) whose last leaf (or,
+     * with [last] false, first leaf) the cursor is on, if it isn't already that bracket.
+     */
+    private fun bracketAround(s: EditState, last: Boolean): Path? {
+        val path = s.cursor.path
+        for (k in path.size - 1 downTo 1) {
+            val p = path.take(k)
+            val n = Nodes.at(s.statement, p)
+            val edge = if (last) Nodes.children(n).size - 1 else if (n is Call || n is Index) 1 else 0
+            if (path[k] != edge) return null
+            if (n is Parens || n is Call || n is Index || n is Matrix || (n is Apply && n.op == Op.ABS)) return p
+        }
+        return null
     }
 
     private fun left(s: EditState): EditState? {
@@ -1045,7 +1242,7 @@ object Editor {
     private val GREEK = mapOf(
         'a' to 'α', 'b' to 'β', 'g' to 'γ', 'd' to 'δ', 'e' to 'ε', 'z' to 'ζ', 'h' to 'η', 'q' to 'θ', 'i' to 'ι',
         'k' to 'κ', 'l' to 'λ', 'm' to 'μ', 'n' to 'ν', 'x' to 'ξ', 'o' to 'ο', 'p' to 'π', 'r' to 'ρ', 's' to 'σ',
-        't' to 'τ', 'u' to 'υ', 'f' to 'φ', 'c' to 'χ', 'y' to 'ψ', 'w' to 'ω', 'j' to 'ϕ', 'v' to 'ϖ',
+        't' to 'τ', 'u' to 'υ', 'f' to 'ϕ', 'c' to 'χ', 'y' to 'ψ', 'w' to 'ω', 'j' to 'φ', 'v' to 'ϖ',
         'A' to 'Α', 'B' to 'Β', 'G' to 'Γ', 'D' to 'Δ', 'E' to 'Ε', 'Z' to 'Ζ', 'H' to 'Η', 'Q' to 'Θ', 'I' to 'Ι',
         'K' to 'Κ', 'L' to 'Λ', 'M' to 'Μ', 'N' to 'Ν', 'X' to 'Ξ', 'O' to 'Ο', 'P' to 'Π', 'R' to 'Ρ', 'S' to 'Σ',
         'T' to 'Τ', 'U' to 'Υ', 'F' to 'Φ', 'C' to 'Χ', 'Y' to 'Ψ', 'W' to 'Ω',

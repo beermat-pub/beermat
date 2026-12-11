@@ -347,10 +347,10 @@ data class Define(
     companion object {
         /**
          * A name, a function head, an element, a column (`M^<j>`), names in a matrix (`[a; b]`, each
-         * getting its element), or an empty slot still to be filled in (`? := 2`).
+         * getting its element), or an empty slot still to be filled in (`? := 2`, `f(x, ?) := 1`).
          */
         fun isDefinitionTarget(e: Expr): Boolean =
-            e is Id || e == Placeholder || (e is Call && e.fn is Id && e.args.all { it is Id }) || isAssignable(e)
+            e is Id || e == Placeholder || (e is Call && e.fn is Id && e.args.all { it is Id || it == Placeholder }) || isAssignable(e)
 
         /** `f(x, y)`: a function's name on its parameters' names. */
         fun isFunctionTarget(e: Expr): Boolean = e is Call && e.fn is Id && e.args.all { it is Id }

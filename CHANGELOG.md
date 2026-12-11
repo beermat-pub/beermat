@@ -4,8 +4,14 @@ Each version's section here becomes the notes of its release on GitHub ([docs/re
 
 ## 1.0.1 (not out yet)
 
-- **Both phis on the toolbar**: the curly φ (`f`, then Ctrl+G) and the straight ϕ (`j`, then Ctrl+G). They are two different names. In LaTeX, φ is now `\varphi` and ϕ is `\phi`, as LaTeX draws them, both when copying as LaTeX and when typing it.
+- **Both phis on the toolbar**: the straight ϕ (`f`, then Ctrl+G) and the curly φ (`j`, then Ctrl+G). They are two different names. In LaTeX, ϕ is `\phi` and φ is `\varphi`, as LaTeX draws them, both when copying as LaTeX and when typing it.
 - **Ctrl+G in text**: in a text region and in a plot's settings, Ctrl+G turns the letter before the caret Greek, as in math, so a plot can run over `0 .. 2*π` ([#19](https://github.com/beermat-pub/beermat/issues/19)).
+- **Backspace at the start of something deletes what's before it**: an opening bracket (both brackets go), a minus sign, the comma before a function's parameter ([#15](https://github.com/beermat-pub/beermat/issues/15)), or it selects the operator, which another operator key replaces: `x := 3` becomes the comparison `x = 3` with Backspace before the 3 and Ctrl+= ([#17](https://github.com/beermat-pub/beermat/issues/17)).
+- **Adding a function's parameter**: a comma in `f(x)` now adds one ([#15](https://github.com/beermat-pub/beermat/issues/15)).
+- **Copy, cut and paste part of an equation**: with part of it selected (Space), Ctrl+C copies only that, Ctrl+X cuts it, and Ctrl+V pastes into an empty slot or over the selection ([#12](https://github.com/beermat-pub/beermat/issues/12)).
+- **Right steps out of brackets**: at the end of what a bracket holds, the right arrow selects the whole bracket, and at the end of the statement it widens the selection as Space does ([#13](https://github.com/beermat-pub/beermat/issues/13)).
+- **Typing in a denominator stays there**: `a/b*c` is now a over b·c; Space widens to the whole fraction to multiply it. And `a*b`, Space, `*c` is a·b·c, without brackets ([#14](https://github.com/beermat-pub/beermat/issues/14)).
+- **Align regions**: Format → Align, or the toolbar's new Arrange palette, lines up the selected regions' left edges, right edges, tops or bottoms, to tidy a sheet ([#16](https://github.com/beermat-pub/beermat/issues/16)).
 - **Fixed**: typing in the middle of a text region or a plot's settings put the characters at the end instead, so a plot's range couldn't be changed ([#18](https://github.com/beermat-pub/beermat/issues/18)).
 
 ## 1.0.0

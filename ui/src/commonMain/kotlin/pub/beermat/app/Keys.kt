@@ -155,6 +155,7 @@ object Keys {
             // The statement as LaTeX, or a new one typed in LaTeX (docs/editor.md#latex).
             c == 'l' && !shift -> session.startLatex()
             c == 'c' -> session.copyText()?.let { host.copyText(it); true } ?: false
+            c == 'x' && session.editing != null -> session.cutText()?.let { host.copyText(it); true } ?: false
             // A picture copied from another program becomes an image region; text, a math region.
             c == 'v' -> when (val pasted = host.paste()) {
                 is Pasted.Text -> session.paste(pasted.text).let { true }

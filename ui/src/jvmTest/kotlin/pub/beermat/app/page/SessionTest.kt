@@ -150,14 +150,14 @@ class SessionTest {
         s.type("c")
         assertEquals("y := a + b÷c", s.copyText())
         assertTrue(s.edit { pub.beermat.app.editor.Editor.division(it, pub.beermat.engine.syntax.Division.STACKED) })
-        assertEquals("y := a + b/c", s.copyText())
+        assertEquals("y := a + b/c", s.editing?.state?.text)
         // A sum typed into a fraction needs no parentheses there; going on the line adds them.
         val t = Session("", math)
         t.type("z:x/2")
         t.vertical(up = true)
         t.type("+1")
         assertTrue(t.edit { pub.beermat.app.editor.Editor.division(it, pub.beermat.engine.syntax.Division.SLASH) })
-        assertEquals("z := (x + 1)∕2", t.copyText())
+        assertEquals("z := (x + 1)∕2", t.editing?.state?.text)
     }
 
     @Test
@@ -473,6 +473,29 @@ class SessionTest {
         s.leave()
         val c = s.layout.views.first { it.region is MathRegion && (it.region as MathRegion).lines.single().source == "c := 3" }
         assertEquals(1, s.layout.pieces[c.index].single().page)
+    }
+
+    @Test
+    fun `aligning the selected regions`() {
+        val s = Session("```calc {#r1 x=30 y=0}\na := 1\n```\n\n```calc {#r2 x=6 y=60}\nb := 22222\n```\n\n```calc {#r3 x=300 y=12}\nc := 3\n```\n", math)
+        fun selectOnly(vararg i: Int) {
+            s.selected.forEach { s.toggle(it) }
+            i.forEach { s.toggle(it) }
+        }
+        selectOnly(0, 1)
+        assertTrue(s.align(Session.Edge.LEFT))
+        fun at(name: String) = s.layout.views.first { (it.region as? MathRegion)?.lines?.single()?.source?.startsWith(name) == true }
+        assertEquals(at("a").x, at("b").x)
+        assertEquals(6f, at("a").x, "the leftmost edge")
+        assertEquals(300f, at("c").x, "not selected, not moved")
+        assertEquals(2, s.selected.size, "they stay selected")
+        selectOnly(at("a").index, at("c").index)
+        assertTrue(s.align(Session.Edge.BOTTOM))
+        assertEquals(at("a").y + at("a").height, at("c").y + at("c").height, 0.5f)
+        assertTrue(s.align(Session.Edge.RIGHT))
+        assertEquals(at("a").x + at("a").width, at("c").x + at("c").width, 0.5f)
+        selectOnly(at("b").index)
+        assertTrue(!s.align(Session.Edge.TOP), "one region has nothing to line up with")
     }
 
     @Test

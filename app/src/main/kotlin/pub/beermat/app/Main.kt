@@ -243,6 +243,13 @@ fun main(args: Array<String>) {
                         revision++
                     })
                     Item(shortcutText("Separate regions    Ctrl+Shift+S"), onClick = { session.guard(Unit) { session.separate() }; revision++ })
+                    // Lines up the selected regions (#16).
+                    Menu("Align") {
+                        Item("Left edges", onClick = { session.guard(Unit) { session.align(Session.Edge.LEFT) }; revision++ })
+                        Item("Right edges", onClick = { session.guard(Unit) { session.align(Session.Edge.RIGHT) }; revision++ })
+                        Item("Tops", onClick = { session.guard(Unit) { session.align(Session.Edge.TOP) }; revision++ })
+                        Item("Bottoms", onClick = { session.guard(Unit) { session.align(Session.Edge.BOTTOM) }; revision++ })
+                    }
                     // How `*` is drawn in this sheet; right-click on one operator to change just that one.
                     Menu("Multiplication") {
                         RadioButtonItem("Dot   a·b", session.multiplication == Multiplication.DOT, onClick = { session.guard(Unit) { session.setMultiplication(Multiplication.DOT) }; revision++ })

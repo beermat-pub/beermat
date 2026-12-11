@@ -739,6 +739,39 @@ class Session(text: String, private val math: MathLayout) {
         return true
     }
 
+    /** An edge to line regions up on (Format → Align). */
+    enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
+
+    /**
+     * Format → Align (#16): the selected regions moved so that their [edge]s line up with the
+     * outermost one's (the leftmost left edge, the lowest bottom…). One undoable step; they stay selected.
+     */
+    fun align(edge: Edge): Boolean {
+        val views = layout.views.filter { it.index in selected && !it.hidden && it !is MarkerView }
+        if (views.size < 2) return false
+        val target = when (edge) {
+            Edge.LEFT -> views.minOf { it.x }
+            Edge.RIGHT -> views.maxOf { it.x + it.width }
+            Edge.TOP -> views.minOf { it.y }
+            Edge.BOTTOM -> views.maxOf { it.y + it.height }
+        }
+        snapshot()
+        leave()
+        val moved = views.associate { v ->
+            v.region to when (edge) {
+                Edge.LEFT -> v.region.movedTo(target, v.y)
+                Edge.RIGHT -> v.region.movedTo((target - v.width).coerceAtLeast(0f), v.y)
+                Edge.TOP -> v.region.movedTo(v.x, target)
+                Edge.BOTTOM -> v.region.movedTo(v.x, (target - v.height).coerceAtLeast(0f))
+            }
+        }
+        regions = regions.map { moved[it] ?: it }
+        sortRegions()
+        selected = moved.values.map { n -> regions.indexOfFirst { it === n } }.toSet()
+        changed()
+        return true
+    }
+
     /** "Separate regions": each region overlapping one above it moves down below it. */
     fun separate() {
         snapshot()
@@ -993,8 +1026,15 @@ class Session(text: String, private val math: MathLayout) {
         changed()
     }
 
-    /** The statement being edited as linear text (to copy), or null. */
-    fun copyText(): String? = editing?.let { Printer.print(Editor.commit(it.state).statement) }
+    /** What Ctrl+C copies while editing, as linear text: the selection made with Space (#12), else the whole statement; null when not editing. */
+    fun copyText(): String? = editing?.let { e -> Editor.selection(e.state)?.let { Printer.print(it) } ?: Printer.print(Editor.commit(e.state).statement) }
+
+    /** Ctrl+X while editing: the selection's text, taken out of the statement; null when nothing is selected. */
+    fun cutText(): String? {
+        val e = editing ?: return null
+        val text = Editor.selection(e.state)?.let { Printer.print(it) } ?: return null
+        return text.takeIf { edit { s -> Editor.cut(s) } }
+    }
 
     /** The statement being edited, with its result, as LaTeX or (with [mathMl]) MathML for Word. */
     fun copyMath(mathMl: Boolean): String? {
@@ -1125,6 +1165,12 @@ class Session(text: String, private val math: MathLayout) {
 
     /** Pastes linear text: a new region at the crosshair, one statement per line. LaTeX in `$…$`, `\(…\)` or `\[…\]` is read as LaTeX. */
     fun paste(text: String) {
+        // While editing, an expression goes into the empty slot or in place of the selection.
+        if (editing != null) {
+            val e = runCatching { Parser.parseExpression(text.trim()) }.getOrNull() ?: return
+            edit { s -> Editor.paste(s, e) }
+            return
+        }
         val c = crosshair ?: return
         if (LATEX_PASTED.matches(text.trim())) {
             val read = runCatching { pub.beermat.export.LatexInput(sheetUnits()).statement(text) }.getOrNull()

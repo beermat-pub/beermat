@@ -206,7 +206,7 @@ class Latex(private val units: Units = Units.BUILT_IN, private val multiplicatio
                 val cap = name.replaceFirstChar(Char::uppercaseChar)
                 listOfNotNull(lower, if (cap in capitals) ('Α' + offset) to "\\$cap" else null)
             }.toMap() +
-                // LaTeX's \phi is the straight phi (ϕ, j then Ctrl+G) and \varphi the curly one (φ, f then Ctrl+G).
+                // LaTeX's \phi is the straight phi (ϕ, f then Ctrl+G) and \varphi the curly one (φ, j then Ctrl+G).
                 mapOf('φ' to "\\varphi", 'ϕ' to "\\phi")
         }
 

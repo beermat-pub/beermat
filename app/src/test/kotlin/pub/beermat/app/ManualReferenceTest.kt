@@ -109,15 +109,15 @@ class ManualReferenceTest {
 
     private fun keys(): String {
         val general = listOf(
-            "Arrows" to "In math, move the cursor. On the page, move the red crosshair, or the selected regions.",
+            "Arrows" to "In math, move the cursor; at the end of a bracket, Right selects the whole bracket. On the page, move the red crosshair, or the selected regions.",
             "Space" to "In math, select more of the expression, a step at a time.",
             "Insert" to "In math, move the cursor to the other side of the selection.",
             "Tab, Shift+Tab" to "The next or previous placeholder (■), then the next or previous math region.",
-            "Backspace, Delete" to "Delete before or after the cursor. On the page, take out the blank line above or below the crosshair.",
+            "Backspace, Delete" to "Delete before or after the cursor. At the start of something, Backspace deletes the bracket, minus sign or comma before it, or selects the operator before it, for another operator key to replace. On the page, take out the blank line above or below the crosshair.",
             "Enter" to "Leave the math region. On the page, move the crosshair down a line, moving the regions below with it.",
             "Escape" to "Leave the region.",
             "Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z" to "Undo; redo.",
-            "Ctrl+C, Ctrl+V" to "Copy and paste; a picture pasted from another program becomes a picture region.",
+            "Ctrl+C, Ctrl+X, Ctrl+V" to "Copy, cut and paste; in math, the part selected with Space. A picture pasted from another program becomes a picture region.",
             "Ctrl+Shift+S" to "Separate regions: move each region that overlaps one above it down below it.",
             "Ctrl+N, Ctrl+O, Ctrl+S" to "New, open and save a worksheet.",
             "Ctrl+P" to "Print.",

@@ -9,9 +9,16 @@ The editor works on the expression tree, never on text: keystrokes insert or wra
 - The cursor **selects a node of the tree** (shown underlined, a blue "L") and stands on its **left or right side** (the vertical bar).
 - Inside a name, a number or a string, the cursor is a caret between characters.
 - **Space** widens the selection to the parent node. **Insert** flips the side.
-- **Arrow keys** move between operands: Left and Right go to the neighbouring leaf, Up and Down to the leaf above or below (a numerator, a denominator, a superscript).
+- **Arrow keys** move between operands: Left and Right go to the neighbouring leaf, Up and Down to the leaf above or below (a numerator, a denominator, a superscript). At the end of what a bracket holds (parentheses, a call's arguments, an index, |x|, a matrix), Right first steps out of the bracket, selecting all of it, so what is typed next applies to the whole; at the very end of the statement it widens the selection, as Space does (#13).
+- **Operators climb by precedence** as you type (`a*b+c` is a·b + c), except out of a fraction's denominator: `a/b*c` is a/(b·c), as the selection is the b below the bar; Space widens it to the whole fraction first (Dan, 2026-12-11). After a selection widened with Space, an operator applies to it as it is, but the same `*` or `+` again keeps one flat product or sum: `a*b`, Space, `*c` is a·b·c (#14).
 - **Tab** jumps to the next placeholder (■); Shift+Tab to the previous one. With none left, Tab goes on to the next math region, and Shift+Tab to the one before (Dan, 2026-11-01); from the crosshair, Tab goes to the first region after it.
 - **Backspace** deletes the character before the caret. On an empty leaf it leaves a placeholder; on a placeholder it removes the operator and keeps the other operand (rather than leaving an empty operator slot). **Delete** does the same forwards.
+- **Backspace at the start of a leaf** deletes what is drawn just before it (Dan, 2026-12-11):
+  - an opening parenthesis: both parentheses go, and the expression then reads as its text would without them (a·(b + c) becomes a·b + c; in a denominator or an exponent they simply go);
+  - a minus sign;
+  - the comma before a parameter or an argument of one leaf (or an empty one), which goes with it; a longer argument is selected first (#15). A function's parameter may be left empty while editing (`f(x, ■) :=`), so `,` adds one;
+  - before an operator's right operand, it **selects the operator** (shaded). Another operator key then replaces it and keeps both operands: on `x := 3`, Backspace before the 3 and Ctrl+= make the comparison `x = 3`, and `:` turns a comparison or a bare expression back into a definition (#17). Left or Backspace again go to the end of the left operand; any other key works from the right operand's start.
+- **Ctrl+C** while editing copies the selection made with Space (or a bracket stepped out of) as linear text, else the whole statement; **Ctrl+X** cuts the selection, leaving ■; **Ctrl+V** pastes linear text into the empty slot or in place of the selection (#12).
 - **Escape** leaves the region.
 
 ## Typing
@@ -36,7 +43,7 @@ The editor works on the expression tree, never on text: keystrokes insert or wra
 | `,` | the next argument of a call, or the second value of a range | |
 | `"` | a string (in an empty slot); in an empty spot of the page, a text region | |
 | `@` | in an empty spot of the page, an X-Y plot (a working example, opened as its YAML; also Insert → X-Y plot and the Insert palette) | |
-| `Ctrl+G` | the Greek letter for the character before the caret (again, back to the Latin one). As in Mathcad, `f` gives the curly φ and `j` the straight ϕ (two different names; LaTeX's `\varphi` and `\phi`), `v` gives ϖ | `α` |
+| `Ctrl+G` | the Greek letter for the character before the caret (again, back to the Latin one). `f` gives the straight ϕ and `j` the curly φ, as LaTeX names them (`\phi` and `\varphi`; two different names; Dan, 2026-12-11), `v` gives ϖ | `α` |
 | `Ctrl+B`, `Ctrl+I` | the current name bold, or italic (plain); with neither, upright | `\bf F` |
 | `Ctrl+Shift+K` | special text mode: every key goes into the name (`*`, `%`, `/`, spaces…) until `Ctrl+Shift+K` again; on an empty slot it starts a name. The status bar says when it is on; the toolbar's Style palette has it too | `` `θ*` `` |
 | `.` with nothing after it | an empty subscript: a different variable that looks just like the plain one | `x_` |
@@ -92,6 +99,7 @@ It opens 1000 pixels wide (at 100% display scaling) and as tall as a page allows
 - Positions are stored in the file (`x=`, `y=`, in points). **Evaluation order is top to bottom, then left to right**, counting a math region from the baseline of its first line, not its top (so a fraction reaching up beside a definition comes after it; baselines within 3 points are one line; 2026-10-29), and the file is saved in that order ([file-format.md](file-format.md)).
 - **Resizing pictures and plots** (2026-10-29): select one (a click selects a picture; a plot by rectangle or `Ctrl+click`) and drag the handle on its bottom-right corner; a picture keeps its shape unless Shift is held. The size is written as `w` and `h`.
 - **Overlapping regions** are flagged; "Separate regions" (`Ctrl+Shift+S`) pushes them apart vertically.
+- **Format → Align** lines up the selected regions (#16; Dan, 2026-12-11): their left edges on the leftmost one's, their right edges on the rightmost one's, their tops on the highest one's, or their bottoms on the lowest one's. The toolbar's **Arrange** palette has the same four, and Separate. Aligning doesn't push regions apart; Separate does that.
 - **Pages.** The page is A4 by default (frontmatter `page: A4 | letter`), with margins, a right-margin line and page breaks:
   - a region that would be cut by a page boundary moves to the next page, and everything below it moves down with it (only on screen and in print: the file keeps its own coordinates);
   - a region taller than a page (a long program) breaks between its lines instead;

@@ -59,7 +59,13 @@ class EditorTest {
     fun `operators follow precedence as you type`() {
         assertEquals("a + b*c", text("a+b*c"))
         assertEquals("a*b + c", text("a*b+c"))
-        assertEquals("a/b/c", text("a/b/c"))
+        // In a fraction's denominator, what is typed stays there until Space widens the selection.
+        assertEquals("a/(b/c)", text("a/b/c"))
+        assertEquals("a/(b*c)", text("a/b*c"))
+        assertEquals("a/(b*c)", text("a/b«space»*c"))
+        assertEquals("a/b*c", text("a/b«space»«space»*c"))
+        assertEquals("a/(b^2 + c)", text("a/b^2+c"))
+        assertEquals("a÷b*c", text("a÷b*c"))
         assertEquals("2^3^4", text("2^3^4"))
         assertEquals("-x + 1", text("-x+1"))
         assertEquals("a - -b", text("a--b"))
@@ -75,6 +81,10 @@ class EditorTest {
         assertEquals("(a + b)*c", text("(a+b)*c"))
         assertEquals("x := (-b + sqrt(b^2 - 4*a*c))/(2 a)", text("x:(-b+\\b^2-4*a*c)/(2a"))
         assertEquals("a + b^2", text("a+b«space»^2"))
+        // Widening the right operand of a product, then another product: still one product, a·b·c (#14).
+        assertEquals("a*b*c", text("a*b«space»*c"))
+        assertEquals("a + b + c", text("a+b«space»+c"))
+        assertEquals("a - (b + c)", text("a-b«space»+c"))
         assertEquals("(a + b)^2", text("a+b«space»«space»^2"))
     }
 
@@ -134,6 +144,54 @@ class EditorTest {
         assertEquals("?", text("\\«bs»"))
         assertEquals("g(a)", text("g(a,«bs»"))
         assertEquals("?", text("a+b«space»«space»«bs»"))
+    }
+
+    @Test
+    fun `backspace at the start of a leaf deletes what is drawn before it`() {
+        // An opening parenthesis: both go, and the expression reads as the text without them.
+        assertEquals("a*b + c", text("a*(b+c«left»«left»«left»«bs»"))
+        assertEquals("a*bx + c", text("a*(b+c«left»«left»«left»«bs»«right»x"))
+        assertEquals("a + b*c", text("(a+b)*c«home»«bs»"))
+        assertEquals("a/(b + c)", text("a/(b+c«home»«right»«right»«bs»"))
+        // A minus sign.
+        assertEquals("a + b", text("a+-b«left»«bs»"))
+        // The comma before a parameter or an argument, which goes with it (#15).
+        assertEquals("f(x) := x", text("f(x,y):x«home»«right»«right»«right»«right»«bs»"))
+        // Before an operator's right operand, the operator is selected, and an operator key replaces it (#17).
+        assertEquals("x == 3", text("x:3«left»«bs»«ctrl-=»"))
+        assertEquals("x := 3", text("x:3«left»«bs»«ctrl-=»«bs»:"))
+        assertEquals("a - b*c", text("a+b*c«left»«left»«left»«bs»-"))
+        assertEquals("x ::= 3", text("x:3«left»«bs»~"))
+        // Another key leaves the operator alone and works from the right operand's start.
+        assertEquals("x := y*3", text("x:3«left»«bs»y"))
+        // Nothing before the first leaf.
+        assertNull(Editor.key(typed("a*b«home»"), Key.Backspace))
+    }
+
+    @Test
+    fun `adding and removing a function's parameters`() {
+        assertEquals("f(x, y) := x^2", text("f(x):x^2«home»«right»«right»«right»,y"))
+        assertEquals("f(x, ?) := 1", text("f(x,):1"))
+        assertEquals("f(x) := 1", text("f(x,y«bs»«bs»):1"))
+    }
+
+    @Test
+    fun `right steps out of a bracket, and widens at the end`() {
+        assertEquals("(a + b)*c", text("(a+b«right»*c"))
+        assertEquals("x := (a + b)*c", text("x:(a+b«right»*c"))
+        assertEquals("f(a + b)*c", text("f(a+b«right»*c"))
+        assertEquals("(a + b)*c", text("a+b«right»*c"))
+    }
+
+    @Test
+    fun `a selection is copied, cut and pasted`() {
+        val s = typed("x:a+b*c«space»«space»")
+        assertEquals("b*c", Editor.selection(s)?.let { pub.beermat.engine.syntax.Printer.print(it) })
+        assertNull(Editor.selection(typed("x:a+b*c")), "no selection: the whole statement is copied")
+        val cut = Editor.cut(s)!!
+        assertEquals("x := a + ?", cut.text)
+        assertEquals("x := a + (b*c)", Editor.paste(cut, Parser.parseExpression("(b*c)"))!!.text)
+        assertNull(Editor.paste(typed("x:a"), Parser.parseExpression("1")), "not over a leaf being typed")
     }
 
     @Test

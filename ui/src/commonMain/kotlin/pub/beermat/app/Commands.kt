@@ -113,8 +113,8 @@ object Commands {
             "Greek",
             "αβγδεθλμπρστφϕωΔΘΣΦΩ".map { c ->
                 when (c) {
-                    'φ' -> cmd("φ", "Greek φ (curly phi)", "f, then Ctrl+G", type(c))
-                    'ϕ' -> cmd("ϕ", "Greek ϕ (straight phi, a different name from φ)", "j, then Ctrl+G", type(c))
+                    'φ' -> cmd("φ", "Greek φ (curly phi)", "j, then Ctrl+G", type(c))
+                    'ϕ' -> cmd("ϕ", "Greek ϕ (straight phi, a different name from φ)", "f, then Ctrl+G", type(c))
                     else -> cmd(c.toString(), "Greek $c", "a letter, then Ctrl+G", type(c))
                 }
             } +
@@ -136,6 +136,16 @@ object Commands {
                 cmd("▦", "Table", "Insert menu", { s -> s.crosshair != null && s.insertTable().let { true } }),
                 cmd("⤓", "Page break", "Ctrl+Enter", { s -> s.pageBreak(); true }),
                 cmd("▾", "Area (collapsible)", "Insert menu", { s -> s.insertArea(); true }),
+            ),
+        ),
+        Palette(
+            "Arrange",
+            listOf(
+                cmd("⇦", "Align the selected regions' left edges", "Format menu", { s -> s.align(Session.Edge.LEFT) }),
+                cmd("⇨", "Align the selected regions' right edges", "Format menu", { s -> s.align(Session.Edge.RIGHT) }),
+                cmd("⇧", "Align the selected regions' tops", "Format menu", { s -> s.align(Session.Edge.TOP) }),
+                cmd("⇩", "Align the selected regions' bottoms", "Format menu", { s -> s.align(Session.Edge.BOTTOM) }),
+                cmd("↕", "Separate overlapping regions", "Ctrl+Shift+S", { s -> s.separate(); true }),
             ),
         ),
     )

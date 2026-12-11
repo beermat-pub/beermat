@@ -11,15 +11,15 @@ Each toolbar button does exactly what its keys do, and its tooltip shows them. O
 
 | Keys | What they do |
 |---|---|
-| Arrows | In math, move the cursor. On the page, move the red crosshair, or the selected regions. |
+| Arrows | In math, move the cursor; at the end of a bracket, Right selects the whole bracket. On the page, move the red crosshair, or the selected regions. |
 | Space | In math, select more of the expression, a step at a time. |
 | Insert | In math, move the cursor to the other side of the selection. |
 | Tab, Shift+Tab | The next or previous placeholder (■), then the next or previous math region. |
-| Backspace, Delete | Delete before or after the cursor. On the page, take out the blank line above or below the crosshair. |
+| Backspace, Delete | Delete before or after the cursor. At the start of something, Backspace deletes the bracket, minus sign or comma before it, or selects the operator before it, for another operator key to replace. On the page, take out the blank line above or below the crosshair. |
 | Enter | Leave the math region. On the page, move the crosshair down a line, moving the regions below with it. |
 | Escape | Leave the region. |
 | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo; redo. |
-| Ctrl+C, Ctrl+V | Copy and paste; a picture pasted from another program becomes a picture region. |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut and paste; in math, the part selected with Space. A picture pasted from another program becomes a picture region. |
 | Ctrl+Shift+S | Separate regions: move each region that overlaps one above it down below it. |
 | Ctrl+N, Ctrl+O, Ctrl+S | New, open and save a worksheet. |
 | Ctrl+P | Print. |
@@ -119,8 +119,8 @@ Each toolbar button does exactly what its keys do, and its tooltip shows them. O
 | ρ | Greek ρ | a letter, then Ctrl+G |
 | σ | Greek σ | a letter, then Ctrl+G |
 | τ | Greek τ | a letter, then Ctrl+G |
-| φ | Greek φ (curly phi) | f, then Ctrl+G |
-| ϕ | Greek ϕ (straight phi, a different name from φ) | j, then Ctrl+G |
+| φ | Greek φ (curly phi) | j, then Ctrl+G |
+| ϕ | Greek ϕ (straight phi, a different name from φ) | f, then Ctrl+G |
 | ω | Greek ω | a letter, then Ctrl+G |
 | Δ | Greek Δ | a letter, then Ctrl+G |
 | Θ | Greek Θ | a letter, then Ctrl+G |
@@ -146,3 +146,13 @@ Each toolbar button does exactly what its keys do, and its tooltip shows them. O
 | ▦ | Table | Insert menu |
 | ⤓ | Page break | Ctrl+Enter |
 | ▾ | Area (collapsible) | Insert menu |
+
+## Arrange
+
+| Button | What it does | Keys |
+|---|---|---|
+| ⇦ | Align the selected regions' left edges | Format menu |
+| ⇨ | Align the selected regions' right edges | Format menu |
+| ⇧ | Align the selected regions' tops | Format menu |
+| ⇩ | Align the selected regions' bottoms | Format menu |
+| ↕ | Separate overlapping regions | Ctrl+Shift+S |

@@ -151,6 +151,7 @@ class EvaluatorTest {
         assertEquals("f takes 1 argument(s), not 2", error("f(x) := x", "f(1, 2) = ?").message)
         assertEquals("only a function can be called", error("a := 1", "a(2) = ?").message)
         assertEquals("f: a parameter name is repeated", error("f(x, x) := x").message)
+        assertEquals("f: a parameter needs a name", error("f(x, ?) := x").message)
         assertIs<Outcome.Failed>(run("f(x) := x = ?").last())
     }
 

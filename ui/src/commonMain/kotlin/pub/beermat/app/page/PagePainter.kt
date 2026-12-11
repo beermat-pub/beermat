@@ -242,6 +242,7 @@ object PagePainter {
     /** The insertion cursor:the selection underlined, and a bar at its side (or the caret, while typing). */
     private fun cursor(canvas: Canvas, s: StatementView, editing: Editing) {
         val c = editing.state.cursor
+        if (c.operator) return operator(canvas, s, c.path)
         val r = BoxPaths.rect(s.box, c.path, 0f, s.baseline) ?: return
         val p = stroke(BLUE, 1.1f)
         val bottom = r.bottom + 1.5f
@@ -253,6 +254,19 @@ object PagePainter {
             else -> r.right
         }
         canvas.drawLine(x, r.top - 1f, x, bottom, p)
+    }
+
+    /** An operator selected by Backspace, to be replaced: the gap between its operands shaded (beside them, or between a fraction's two). */
+    private fun operator(canvas: Canvas, s: StatementView, path: List<Int>) {
+        val a = BoxPaths.rect(s.box, path + 0, 0f, s.baseline) ?: return
+        val b = BoxPaths.rect(s.box, path + 1, 0f, s.baseline) ?: return
+        val shade = if (b.x >= a.right - 0.5f) {
+            SkRect.makeLTRB(a.right, minOf(a.top, b.top), maxOf(b.x, a.right + 2f), maxOf(a.bottom, b.bottom))
+        } else {
+            SkRect.makeLTRB(minOf(a.x, b.x), a.bottom, maxOf(a.right, b.right), maxOf(b.top, a.bottom + 2f))
+        }
+        canvas.drawRect(shade, fill(0x553D7BD9))
+        canvas.drawLine(shade.left, shade.bottom + 1.5f, shade.right, shade.bottom + 1.5f, stroke(BLUE, 1.1f))
     }
 
     /** How far along a leaf the caret is, measured in its own glyphs. */
