@@ -38,9 +38,9 @@ Prints `ok` when there is nothing to report.
 
 Writes the worksheet as Markdown with display math (the default) or as a standalone LaTeX document; to standard output unless `--out` is given. `--to docx` writes a Word document, and needs `--out`; plots in it are drawn only by the app's Export to Word ([export.md](export.md#word)). See [export.md](export.md).
 
-## `beermat import <file.xmcd> [--out <file.bbm>]`
+## `beermat import <file.xmcd|file.sm> [--out <file.bbm>]`
 
-Converts an `.xmcd` worksheet to `.bbm` (next to it unless `--out` is given) and lists on standard error what could not be imported faithfully. See [xmcd.md](xmcd.md).
+Converts an `.xmcd` worksheet (or gzipped `.xmcdz`), or an SMath Studio `.sm` worksheet, to `.bbm` (next to it unless `--out` is given) and lists on standard error what could not be imported faithfully. See [xmcd.md](xmcd.md) and [smath.md](smath.md).
 
 ## `beermat mcp`
 

@@ -26,9 +26,9 @@ Lists the problems in a sheet, one per line, without changing it: errors, and re
 
 Writes the sheet as Markdown (the default) or as a LaTeX document.
 
-## `beermat import <file.xmcd> [--out <file.bbm>]`
+## `beermat import <file.xmcd|file.sm> [--out <file.bbm>]`
 
-Converts an `.xmcd` worksheet to a `.bbm` one, and lists what couldn't be brought across exactly.
+Converts an `.xmcd` worksheet, or an SMath Studio `.sm` one, to a `.bbm` sheet, and lists what couldn't be brought across exactly.
 
 ## `beermat mcp`
 

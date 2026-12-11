@@ -12,6 +12,7 @@ kotlin {
 dependencies {
     implementation(project(":export"))
     implementation(project(":xmcd"))
+    implementation(project(":smath"))
     implementation(project(":symbolic"))
     implementation(project(":mcp"))
     implementation(libs.snakeyaml.engine)

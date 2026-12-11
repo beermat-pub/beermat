@@ -44,6 +44,7 @@ export default defineConfig({
             'guides/python',
             'guides/export',
             'guides/xmcd',
+            'guides/smath',
             'guides/ai',
             'guides/dimensions',
           ],

@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?application progid="SMath Solver" version="1.5.0.0"?>
+<worksheet xmlns="http://smath.info/schemas/worksheet/1.0">
+  <settings ppi="96">
+    <calculation>
+      <precision>4</precision>
+      <exponentialThreshold>5</exponentialThreshold>
+      <trailingZeros>false</trailingZeros>
+    </calculation>
+  </settings>
+  <regions type="content">
+    <region left="18" top="9" width="400" height="25">
+      <text lang="eng">
+        <content>
+          <p><span style="font-weight: bold;">A synthetic sheet:</span> a beam<br />and a loop</p>
+        </content>
+      </text>
+    </region>
+    <region left="18" top="45" width="120" height="24">
+      <math>
+        <input>
+          <e type="operand">L</e>
+          <e type="operand">6</e>
+          <e type="operand" style="unit">m</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="200" top="45" width="160" height="24">
+      <math>
+        <input>
+          <e type="operand">q</e>
+          <e type="operand">12</e>
+          <e type="operand" style="unit">kN</e>
+          <e type="operand" style="unit">m</e>
+          <e type="operator" args="2">/</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="18" top="81" width="300" height="40">
+      <math decimalPlaces="2">
+        <description active="true" position="Top" lang="eng">
+          <content>
+            <p>Mid-span moment</p>
+          </content>
+        </description>
+        <input>
+          <e type="operand">M.max</e>
+          <e type="operand">q</e>
+          <e type="operand">L</e>
+          <e type="operand">2</e>
+          <e type="operator" args="2">^</e>
+          <e type="operator" args="2">*</e>
+          <e type="operand">8</e>
+          <e type="operator" args="2">/</e>
+          <e type="operator" args="2">:</e>
+        </input>
+        <contract>
+          <e type="operand" style="unit">kN</e>
+        </contract>
+        <result action="numeric">
+          <e type="operand">54</e>
+          <e type="operand" style="unit">m</e>
+          <e type="operator" args="2">*</e>
+        </result>
+      </math>
+    </region>
+    <region left="18" top="135" width="200" height="40">
+      <math>
+        <input>
+          <e type="operand">K</e>
+          <e type="operand">1</e>
+          <e type="operand">2</e>
+          <e type="operand">3</e>
+          <e type="operand">4</e>
+          <e type="operand">2</e>
+          <e type="operand">2</e>
+          <e type="function" args="6">mat</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="250" top="135" width="100" height="24">
+      <math>
+        <input>
+          <e type="operand">K</e>
+          <e type="operand">1</e>
+          <e type="operand">2</e>
+          <e type="function" args="3">el</e>
+        </input>
+        <result action="numeric">
+          <e type="operand">2</e>
+        </result>
+      </math>
+    </region>
+    <region left="18" top="189" width="200" height="24">
+      <math>
+        <input>
+          <e type="operand">x</e>
+          <e type="function" args="1">f</e>
+          <e type="operand">x</e>
+          <e type="operand">2</e>
+          <e type="operator" args="2">^</e>
+          <e type="operand">x</e>
+          <e type="operator" args="1">-</e>
+          <e type="bracket">(</e>
+          <e type="operator" args="2">+</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="18" top="225" width="200" height="60">
+      <math>
+        <input>
+          <e type="operand">s</e>
+          <e type="operand">0</e>
+          <e type="operator" args="2">:</e>
+          <e type="operand">i</e>
+          <e type="operand">1</e>
+          <e type="operand">4</e>
+          <e type="function" args="2">range</e>
+          <e type="operand">s</e>
+          <e type="operand">s</e>
+          <e type="operand">i</e>
+          <e type="function" args="1">f</e>
+          <e type="operator" args="2">+</e>
+          <e type="operator" args="2">:</e>
+          <e type="function" args="3">for</e>
+          <e type="operand">2</e>
+          <e type="operand">1</e>
+          <e type="function" args="4">line</e>
+        </input>
+      </math>
+    </region>
+    <region left="250" top="225" width="100" height="24">
+      <math>
+        <input>
+          <e type="operand">s</e>
+        </input>
+        <result action="numeric">
+          <e type="operand">20</e>
+        </result>
+      </math>
+    </region>
+    <region top="300">
+      <area collapsed="true">
+        <title lang="eng">
+          <content>
+            <p>Loops</p>
+          </content>
+        </title>
+      </area>
+      <region left="18" top="320" width="200" height="80">
+        <math>
+          <input>
+            <e type="operand">n</e>
+            <e type="operand">k</e>
+            <e type="operand">0</e>
+            <e type="operator" args="2">:</e>
+            <e type="operand">k</e>
+            <e type="operand">10</e>
+            <e type="operator" args="2">&lt;</e>
+            <e type="operand">k</e>
+            <e type="operand">k</e>
+            <e type="operand">3</e>
+            <e type="operator" args="2">+</e>
+            <e type="operator" args="2">:</e>
+            <e type="operand">k</e>
+            <e type="operand">7</e>
+            <e type="operator" args="2">&gt;</e>
+            <e type="operand">break</e>
+            <e type="operand">0</e>
+            <e type="function" args="3">if</e>
+            <e type="operand">2</e>
+            <e type="operand">1</e>
+            <e type="function" args="4">line</e>
+            <e type="function" args="2">while</e>
+            <e type="operand">k</e>
+            <e type="operand">3</e>
+            <e type="operand">1</e>
+            <e type="function" args="5">line</e>
+            <e type="operator" args="2">:</e>
+          </input>
+          <result action="numeric">
+            <e type="operand">9</e>
+          </result>
+        </math>
+      </region>
+      <region top="420">
+        <area terminator="true" />
+      </region>
+    </region>
+    <region left="18" top="450" width="300" height="24">
+      <math>
+        <input>
+          <e type="operand">r</e>
+          <e type="operand">r</e>
+          <e type="operand">2</e>
+          <e type="operator" args="2">^</e>
+          <e type="operand">2</e>
+          <e type="operator" args="2">≡</e>
+          <e type="operand">r</e>
+          <e type="operand">1</e>
+          <e type="operator" args="2">≡</e>
+          <e type="function" args="2">FindRoot</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="18" top="500" width="300" height="200">
+      <xyplot width="300" height="200" points="100">
+        <title2d title="Squares" />
+        <xylabel xlabel="x" ylabel="x²" />
+        <traces>
+          <trace seriesname="Data" isy2data="false" plotmethod="Lines" linecolor="Red" linepattern="Solid" symboltype="Circle" />
+        </traces>
+        <input>
+          <e type="operand">K</e>
+          <e type="operand">1</e>
+          <e type="operand">1</e>
+          <e type="function" args="3">sys</e>
+        </input>
+      </xyplot>
+    </region>
+  </regions>
+  <regions type="header">
+    <region left="0" top="18" width="95" height="21">
+      <math>
+        <input>
+          <e type="operand">Author</e>
+          <e type="operand" style="string">someone</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+  </regions>
+</worksheet>

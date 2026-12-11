@@ -24,7 +24,7 @@ The examples that come with Beermat (in the browser: **Examples**) show more of 
 ## Then
 
 - **Tutorials** teach one subject at a time: [units](tutorials/units/), [arrays and ranges](tutorials/arrays/), [programs](tutorials/programs/), [plots](tutorials/plots/), [solving](tutorials/solving/), [symbolic algebra](tutorials/symbolic/).
-- **How-to guides** answer "how do I…": [format results](guides/results/), [print](guides/pages/), [read data](guides/data/), [use Python](guides/python/), [open `.xmcd` files](guides/xmcd/), [work with an AI assistant](guides/ai/), and more.
+- **How-to guides** answer "how do I…": [format results](guides/results/), [print](guides/pages/), [read data](guides/data/), [use Python](guides/python/), [open `.xmcd` files](guides/xmcd/) and [SMath Studio files](guides/smath/), [work with an AI assistant](guides/ai/), and more.
 - **Reference**: [the math syntax](reference/syntax/), every [function](reference/functions/), [unit](reference/units/), [setting](reference/settings/) and [key](reference/keys/), and the [error messages](reference/errors/).
 - **Explanations** of how it works: [evaluation order](explanations/evaluation/), [units](explanations/units/), [the file](explanations/markdown/), [precision](explanations/precision/).
 - [What's new](whats-new/) in each version.

@@ -4,6 +4,7 @@ Each version's section here becomes the notes of its release on GitHub ([docs/re
 
 ## 1.0.1 (not out yet)
 
+- **Open SMath Studio worksheets**: **File → Open…** converts an `.sm` file into a new sheet, as for `.xmcd`, and so do `beermat import file.sm` and the VS Code extension's import command. Math with units and the units results were shown in, text, descriptions, programs, matrices, functions, areas and X-Y plots come across; functions from SMath plug-ins show as not defined ([guide](https://beermat.pub/docs/guides/smath/)).
 - **Both phis on the toolbar**: the curly φ (`f`, then Ctrl+G) and the straight ϕ (`j`, then Ctrl+G). They are two different names. In LaTeX, φ is now `\varphi` and ϕ is `\phi`, as LaTeX draws them, both when copying as LaTeX and when typing it.
 - **Ctrl+G in text**: in a text region and in a plot's settings, Ctrl+G turns the letter before the caret Greek, as in math, so a plot can run over `0 .. 2*π` ([#19](https://github.com/beermat-pub/beermat/issues/19)).
 - **Fixed**: typing in the middle of a text region or a plot's settings put the characters at the end instead, so a plot's range couldn't be changed ([#18](https://github.com/beermat-pub/beermat/issues/18)).

@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":cli"))
     implementation(project(":export"))
     implementation(project(":xmcd"))
+    implementation(project(":smath"))
     // The user's own Python packages (Tools → Python packages…).
     implementation(project(":symbolic"))
     implementation(project(":mcp"))

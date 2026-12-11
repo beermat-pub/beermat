@@ -6,6 +6,7 @@ import pub.beermat.format.Calculation
 import pub.beermat.format.Check
 import pub.beermat.format.Worksheet
 import pub.beermat.format.WorksheetText
+import pub.beermat.smath.SmathImport
 import pub.beermat.xmcd.XmcdImport
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -115,26 +116,34 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
         return if (calc.hasErrors) 1 else 0
     }
 
-    /** Converts a `.xmcd` (or gzipped `.xmcdz`) file to `.bbm`, next to it unless `--out` says where. */
+    /**
+     * Converts a `.xmcd` (or gzipped `.xmcdz`) file, or an SMath Studio `.sm` file (docs/smath.md), to `.bbm`,
+     * next to it unless `--out` says where.
+     */
     private fun import(file: String, outFile: String?): Int {
         val source = Path.of(file)
-        val target = Path.of(outFile ?: file.removeSuffix(".xmcdz").removeSuffix(".xmcd") + ".bbm")
-        val imported = try {
-            Files.newInputStream(source).use { XmcdImport.import(it, source.fileName.toString().removeSuffix(".xmcdz").removeSuffix(".xmcd")) }
+        val smath = file.endsWith(".sm", ignoreCase = true)
+        val base = file.replace(Regex("""\.(xmcdz|xmcd|sm)$""", RegexOption.IGNORE_CASE), "")
+        val target = Path.of(outFile ?: "$base.bbm")
+        val title = source.fileName.toString().replace(Regex("""\.(xmcdz|xmcd|sm)$""", RegexOption.IGNORE_CASE), "")
+        val (text, warnings) = try {
+            Files.newInputStream(source).use {
+                if (smath) SmathImport.import(it, title).let { i -> i.text to i.warnings } else XmcdImport.import(it, title).let { i -> i.text to i.warnings }
+            }
         } catch (e: IOException) {
             err.println("beermat: cannot read $file: ${e.message}")
             return 2
         } catch (e: org.xml.sax.SAXException) {
-            err.println("beermat: $file is not a valid .xmcd file: ${e.message}")
+            err.println("beermat: $file is not a valid ${if (smath) ".sm" else ".xmcd"} file: ${e.message}")
             return 2
         }
         try {
-            Files.writeString(target, imported.text)
+            Files.writeString(target, text)
         } catch (e: IOException) {
             err.println("beermat: cannot write $target: ${e.message}")
             return 2
         }
-        imported.warnings.forEach { err.println("$file: $it") }
+        warnings.forEach { err.println("$file: $it") }
         out.println("wrote $target")
         return 0
     }
@@ -301,8 +310,8 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
             |  beermat check <file>                     report errors and stale cached results
             |  beermat export <file> [--to md|latex|docx] [--out <file>]
             |                                           write the worksheet as Markdown, LaTeX or Word
-            |  beermat import <file.xmcd> [--out <file.bbm>]
-            |                                           convert an .xmcd worksheet
+            |  beermat import <file.xmcd|file.sm> [--out <file.bbm>]
+            |                                           convert an .xmcd or SMath Studio .sm worksheet
             |  beermat mcp                              serve worksheets to MCP clients (Claude Code) on stdin/stdout
             |  beermat packages [list|install <name>…|remove <name>…|reinstall]
             |                                           Python packages for the Python files sheets use
