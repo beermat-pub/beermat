@@ -14,6 +14,7 @@ Each version's section here becomes the notes of its release on GitHub ([docs/re
 - **Typing in a denominator stays there**: `a/b*c` is now a over b·c; Space widens to the whole fraction to multiply it. And `a*b`, Space, `*c` is a·b·c, without brackets ([#14](https://github.com/beermat-pub/beermat/issues/14)).
 - **Plots are edited on the plot**: click a plot and type its curves' y left of the frame, its x below, and the limits at the corners, in math as anywhere on the page, Greek letters and subscripts included. A comma adds a curve. The axes are labelled with the expressions, drawn as math. Double-click a plot (or right-click → Plot settings) for its other settings ([#19](https://github.com/beermat-pub/beermat/issues/19)).
 - **Plot limits with units**: an axis's min and max can be quantities, such as `20 kN*m`, or expressions.
+- **File → Open Recent**: the last ten sheets you opened or saved.
 - **Align regions**: Format → Align, or the toolbar's new Arrange palette, lines up the selected regions' left edges, right edges, tops or bottoms, to tidy a sheet ([#16](https://github.com/beermat-pub/beermat/issues/16)).
 - **Fixed**: typing in the middle of a text region or a plot's settings put the characters at the end instead, so a plot's range couldn't be changed ([#18](https://github.com/beermat-pub/beermat/issues/18)).
 

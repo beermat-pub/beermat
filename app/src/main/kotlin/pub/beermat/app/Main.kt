@@ -97,6 +97,13 @@ fun main(args: Array<String>) {
     application {
         val session = remember { Session(opened?.takeIf { it.exists() && xmcd == null }?.readText() ?: "", MathLayout(SkiaMath, MATH_SIZE)) }
         var file by remember { mutableStateOf(opened?.takeIf { xmcd == null }) }
+        // File → Open Recent: the sheets opened or saved last (Settings.recent).
+        var recent by remember { mutableStateOf(Settings.recent) }
+        fun remember(f: File) {
+            Settings.opened(f.absolutePath)
+            recent = Settings.recent
+        }
+        LaunchedEffect(Unit) { opened?.takeIf { it.exists() }?.let(::remember) }
         var revision by remember { mutableIntStateOf(0) }
         // The MCP server for Claude Code, on the sheet open here (docs/mcp.md).
         val mcp = remember { McpHttp(session, { file }) { revision++ }.also { it.start() } }
@@ -131,6 +138,7 @@ fun main(args: Array<String>) {
             val target = to ?: chooseFile(save = true) ?: return false
             saveTo(session, target)
             file = target
+            remember(target)
             revision++
             return true
         }
@@ -159,9 +167,10 @@ fun main(args: Array<String>) {
         }
         fun open(next: File?) {
             if (!keepChanges(session, file) { saveAs(it) }) return
-            if (next != null && isImported(next)) return importXmcd(next)
+            if (next != null && isImported(next)) return importXmcd(next).also { remember(next) }
             session.load(next?.readText() ?: "")
             file = next
+            next?.let(::remember)
             revision++
         }
         fun quit() {
@@ -173,6 +182,25 @@ fun main(args: Array<String>) {
                 Menu("File") {
                     Item("New", shortcut = KeyShortcut(K.N, ctrl = !macOs, meta = macOs), onClick = { open(null) })
                     Item("Open…", shortcut = KeyShortcut(K.O, ctrl = !macOs, meta = macOs), onClick = { chooseFile(save = false)?.let(::open) })
+                    Menu("Open Recent", enabled = recent.isNotEmpty()) {
+                        recent.forEach { path ->
+                            val f = File(path)
+                            Item(f.name + "    " + (f.parentFile?.path ?: ""), onClick = {
+                                if (f.exists()) open(f)
+                                else {
+                                    // Moved or deleted since: it leaves the list.
+                                    Settings.recent = Settings.recent.filter { it != path }
+                                    recent = Settings.recent
+                                    JOptionPane.showMessageDialog(null, "$path isn't there any more.", "Open Recent", JOptionPane.INFORMATION_MESSAGE)
+                                }
+                            })
+                        }
+                        Separator()
+                        Item("Clear the list", onClick = {
+                            Settings.recent = emptyList()
+                            recent = emptyList()
+                        })
+                    }
                     Item(shortcutText("Save    Ctrl+S"), onClick = ::saveNow)
                     Item("Save As…", onClick = { saveAs(null) })
                     Item("Reload from disk", enabled = file != null, onClick = { file?.let { session.load(it.readText()) }; revision++ })
