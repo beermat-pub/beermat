@@ -92,8 +92,8 @@ fun main(args: Array<String>) {
         pdf?.let { File(it).writeBytes(Pdf.write(session.layout, opened?.name?.substringBefore(".bbm"))) }
         return
     }
-    // An .xmcd file given to the app (Open With) is imported once the window is up.
-    val xmcd = opened?.takeIf { it.name.endsWith(".xmcd", ignoreCase = true) && it.exists() }
+    // An .xmcd or SMath Studio .sm file given to the app (Open With) is imported once the window is up.
+    val xmcd = opened?.takeIf { isImported(it) && it.exists() }
     application {
         val session = remember { Session(opened?.takeIf { it.exists() && xmcd == null }?.readText() ?: "", MathLayout(SkiaMath, MATH_SIZE)) }
         var file by remember { mutableStateOf(opened?.takeIf { xmcd == null }) }
@@ -138,15 +138,20 @@ fun main(args: Array<String>) {
             saveAs(file)
         }
         /**
-         * An `.xmcd` worksheet, converted (docs/xmcd.md): a new sheet, unsaved, to be saved as the `.bbm`
+         * An `.xmcd` or SMath Studio `.sm` worksheet, converted (docs/xmcd.md, docs/smath.md): a new sheet, unsaved, to be saved as the `.bbm`
          * beside it (or, when that exists already, wherever Save As puts it). What didn't come across is listed.
          */
         fun importXmcd(source: File) {
-            val imported = session.guard(null) { source.inputStream().use { pub.beermat.xmcd.XmcdImport.import(it, source.nameWithoutExtension) } } ?: return
-            session.load(imported.text, unsaved = true)
+            val imported = session.guard(null) {
+                source.inputStream().use {
+                    if (source.name.endsWith(".sm", ignoreCase = true)) pub.beermat.smath.SmathImport.import(it, source.nameWithoutExtension).let { i -> i.text to i.warnings }
+                    else pub.beermat.xmcd.XmcdImport.import(it, source.nameWithoutExtension).let { i -> i.text to i.warnings }
+                }
+            } ?: return
+            session.load(imported.first, unsaved = true)
             file = File(source.absoluteFile.parentFile, source.nameWithoutExtension + ".bbm").takeUnless { it.exists() }
             revision++
-            val warnings = imported.warnings.distinct()
+            val warnings = imported.second.distinct()
             if (warnings.isNotEmpty()) {
                 val list = warnings.take(20).joinToString("\n") { "• $it" } + if (warnings.size > 20) "\n…and ${warnings.size - 20} more" else ""
                 JOptionPane.showMessageDialog(null, "${source.name} was imported; some of it didn't come across as it was:\n\n$list", "Import", JOptionPane.INFORMATION_MESSAGE)
@@ -154,7 +159,7 @@ fun main(args: Array<String>) {
         }
         fun open(next: File?) {
             if (!keepChanges(session, file) { saveAs(it) }) return
-            if (next != null && next.name.endsWith(".xmcd", ignoreCase = true)) return importXmcd(next)
+            if (next != null && isImported(next)) return importXmcd(next)
             session.load(next?.readText() ?: "")
             file = next
             revision++
@@ -342,8 +347,8 @@ private fun chooseFile(save: Boolean): File? = waitFor {
             if (f.name.endsWith(".bbm") || f.name.endsWith(".bbm.md")) f else File(f.path + ".bbm")
         }
     } else {
-        // An .xmcd worksheet opens converted (docs/xmcd.md).
-        FileKit.openFilePicker(FileKitType.File(setOf("bbm", "md", "xmcd")), dialogSettings = dialog("Open a worksheet"))?.file
+        // An .xmcd or .sm worksheet opens converted (docs/xmcd.md, docs/smath.md).
+        FileKit.openFilePicker(FileKitType.File(setOf("bbm", "md", "xmcd", "sm")), dialogSettings = dialog("Open a worksheet"))?.file
     }
 }
 
@@ -570,3 +575,6 @@ private fun KeyBadge() {
         }
     }
 }
+
+/** A worksheet from another program, opened converted: `.xmcd` (docs/xmcd.md) or SMath Studio's `.sm` (docs/smath.md). */
+private fun isImported(f: File) = f.name.endsWith(".xmcd", ignoreCase = true) || f.name.endsWith(".sm", ignoreCase = true)

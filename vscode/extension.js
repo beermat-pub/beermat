@@ -30,24 +30,24 @@ function activate(context) {
 }
 
 /**
- * Imports an .xmcd worksheet (docs/xmcd.md) with the installed `beermat import`, beside it as a .bbm
+ * Imports an .xmcd or SMath Studio .sm worksheet (docs/xmcd.md, docs/smath.md) with the installed `beermat import`, beside it as a .bbm
  * (or where the user says, when that exists), and opens it on its page, telling what didn't come across.
  */
 async function importXmcd(uri) {
-  uri ??= (await vscode.window.showOpenDialog({ filters: { 'Worksheets': ['xmcd'] }, title: 'Import an .xmcd worksheet' }))?.[0];
+  uri ??= (await vscode.window.showOpenDialog({ filters: { 'Worksheets': ['xmcd', 'sm'] }, title: 'Import an .xmcd or .sm worksheet' }))?.[0];
   if (!uri) return;
   if (!(await helper.found())) {
-    const pick = await vscode.window.showErrorMessage('Importing .xmcd needs the Beermat desktop app (its beermat command).', 'Download');
+    const pick = await vscode.window.showErrorMessage('Importing .xmcd and .sm worksheets needs the Beermat desktop app (its beermat command).', 'Download');
     if (pick) vscode.env.openExternal(vscode.Uri.parse('https://beermat.pub/download'));
     return;
   }
-  let target = uri.with({ path: uri.path.replace(/\.xmcd$/i, '') + '.bbm' });
+  let target = uri.with({ path: uri.path.replace(/\.(xmcd|sm)$/i, '') + '.bbm' });
   try {
     await vscode.workspace.fs.stat(target);
     target = await vscode.window.showSaveDialog({ defaultUri: target, filters: { 'Beermat worksheet': ['bbm'] }, title: 'Save the imported worksheet' });
     if (!target) return;
   } catch {
-    // Not there yet: the place beside the .xmcd is free.
+    // Not there yet: the place beside the original is free.
   }
   const warnings = await new Promise(resolve => {
     let err = '';

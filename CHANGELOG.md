@@ -5,6 +5,7 @@ Each version's section here becomes the notes of its release on GitHub ([docs/re
 ## 1.0.1 (not out yet)
 
 - **Both phis on the toolbar**: the straight ϕ (`f`, then Ctrl+G) and the curly φ (`j`, then Ctrl+G). They are two different names. In LaTeX, ϕ is `\phi` and φ is `\varphi`, as LaTeX draws them, both when copying as LaTeX and when typing it.
+- **Open SMath Studio worksheets**: **File → Open…** converts an `.sm` file into a new sheet, as for `.xmcd`, and so do `beermat import file.sm` and the VS Code extension's import command. Math with units and the units results were shown in, text, descriptions, programs, matrices, functions, areas and X-Y plots come across; functions from SMath plug-ins show as not defined ([guide](https://beermat.pub/docs/guides/smath/)).
 - **Ctrl+G in text**: in a text region and in a plot's settings, Ctrl+G turns the letter before the caret Greek, as in math, so a plot can run over `0 .. 2*π` ([#19](https://github.com/beermat-pub/beermat/issues/19)).
 - **Backspace at the start of something deletes what's before it**: an opening bracket (both brackets go), a minus sign, the comma before a function's parameter ([#15](https://github.com/beermat-pub/beermat/issues/15)), or it selects the operator, which another operator key replaces: `x := 3` becomes the comparison `x = 3` with Backspace before the 3 and Ctrl+= ([#17](https://github.com/beermat-pub/beermat/issues/17)).
 - **Adding a function's parameter**: a comma in `f(x)` now adds one ([#15](https://github.com/beermat-pub/beermat/issues/15)).

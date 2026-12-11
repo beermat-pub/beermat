@@ -39,6 +39,21 @@ class CliTest {
     }
 
     @Test
+    fun `import an SMath Studio sheet`() {
+        val sm = dir.resolve("beam.sm").also {
+            it.writeText(
+                """<?xml version="1.0" encoding="utf-8"?><worksheet xmlns="http://smath.info/schemas/worksheet/1.0"><regions type="content">
+                |<region left="18" top="9"><math><input><e type="operand">L</e><e type="operand">6</e><e type="operand" style="unit">m</e>
+                |<e type="operator" args="2">*</e><e type="operator" args="2">:</e></input></math></region></regions></worksheet>""".trimMargin(),
+            )
+        }
+        val r = run("import", sm.toString())
+        assertEquals(0, r.code, r.err)
+        val text = dir.resolve("beam.bbm").readText()
+        assertTrue("title: beam\n" in text && "L := 6 m\n" in text, text)
+    }
+
+    @Test
     fun `eval as JSON`() {
         val r = run("eval", sheet("```calc\nx = ?\n\"a\\\"b\" = ?\n```\n"), "--json")
         assertEquals(1, r.code)
