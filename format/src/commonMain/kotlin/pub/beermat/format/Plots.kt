@@ -41,7 +41,12 @@ data class Series(
     val marker: String = "none",
 )
 
-/** One axis's settings, in display units; null limits are automatic. [log]: a logarithmic axis; [step]: the tick spacing. */
+/**
+ * One axis's settings, in display units; null limits are automatic. [log]: a logarithmic axis;
+ * [step]: the tick spacing. [math]: without a `label:`, the expressions the label shows, drawn as
+ * math, followed by the unit in brackets (docs/plots.md#editing-on-the-plot); [label] is then the
+ * same in plain text.
+ */
 data class Axis(
     val label: String,
     val unit: String?,
@@ -50,6 +55,7 @@ data class Axis(
     val grid: Boolean = true,
     val log: Boolean = false,
     val step: Double? = null,
+    val math: List<String> = emptyList(),
 )
 
 /** A plot ready to draw: numbers only, no units left to convert. */
@@ -103,6 +109,7 @@ object Plots {
         var xLabel = variable.name
         var leftUnit: Unit? = null
         var rightUnit: Unit? = null
+        val labelled = mutableListOf<Pair<Boolean, Boolean>>()
         for ((k, t) in traces.withIndex()) {
             val trace = t as? Map<*, *>
             val yText = trace?.get("y")?.toString() ?: (t as? String)
@@ -127,6 +134,7 @@ object Plots {
                 val right = trace?.get("axis")?.toString() == "right"
                 val unit = unit(trace?.get("unit")?.toString(), dim, evaluator, scope) { problems += "trace ${k + 1}: $it" }
                 if (right) rightUnit = rightUnit ?: unit else leftUnit = leftUnit ?: unit
+                labelled += (trace?.get("label") != null) to right
                 series += Series(
                     label = trace?.get("label")?.toString() ?: yText,
                     xs = xq.map { q -> if (q == null || q.dimension != xu.dimension || !q.isReal) Double.NaN else xu.number(q.value.re) },
@@ -145,11 +153,14 @@ object Plots {
             }
         }
         val xu = xUnit ?: unit(yaml["x_unit"]?.toString(), xs.first().dimension, evaluator, scope) { problems += "x_unit: $it" }
-        val xAxis = axis(axes?.get("x"), xLabel + xu.label(), xu.text) { problems += it }
+        val ctx = AxisContext(evaluator, scope) { problems += it }
+        val xAxis = axis(axes?.get("x"), xLabel + xu.label(), xu, listOf(xLabel), ctx)
         val yLabel = series.filter { !it.right }.map { it.label }.distinct().joinToString(", ")
         val y2Label = series.filter { it.right }.map { it.label }.distinct().joinToString(", ")
-        val yAxis = axis(axes?.get("y"), yLabel + (leftUnit?.label() ?: ""), leftUnit?.text) { problems += it }
-        val y2Axis = rightUnit?.let { axis(axes?.get("y2"), y2Label + it.label(), it.text) { p -> problems += p } }
+        // Labels drawn as math: the traces' expressions, unless one of them has a label of its own.
+        fun math(right: Boolean) = if (labelled.any { it.second == right && it.first }) emptyList() else series.filter { it.right == right }.map { it.label }.distinct()
+        val yAxis = axis(axes?.get("y"), yLabel + (leftUnit?.label() ?: ""), leftUnit ?: Unit(null, 1.0, Dimension.NONE), math(false), ctx)
+        val y2Axis = rightUnit?.let { axis(axes?.get("y2"), y2Label + it.label(), it, math(true), ctx) }
         return PlotOutcome(block, PlotData(xAxis, yAxis, y2Axis, series, yaml["title"]?.toString()), problems)
     }
 
@@ -177,9 +188,29 @@ object Plots {
         return Unit(auto, 1.0, dim)
     }
 
-    private fun axis(spec: Any?, defaultLabel: String, unit: String?, problem: (String) -> kotlin.Unit): Axis {
+    private class AxisContext(val evaluator: Evaluator, val scope: Scope, val problem: (String) -> kotlin.Unit)
+
+    private fun axis(spec: Any?, defaultLabel: String, unit: Unit, math: List<String>, ctx: AxisContext): Axis {
         val m = spec as? Map<*, *>
-        fun number(key: String) = (m?.get(key) as? Number)?.toDouble() ?: m?.get(key)?.toString()?.toDoubleOrNull()
+        val problem = ctx.problem
+        // A limit is a number in the axis's display unit, or an expression: a quantity in the axis's units, or a plain number.
+        fun number(key: String): Double? {
+            val v = m?.get(key) ?: return null
+            (v as? Number)?.let { return it.toDouble() }
+            v.toString().toDoubleOrNull()?.let { return it }
+            return try {
+                val q = (ctx.evaluator.eval(Parser.parseExpression(v.toString()), ctx.scope) as? Scalar)?.q?.takeIf { it.isReal }
+                when {
+                    q == null -> null.also { problem("$key: $v is not a real number") }
+                    q.dimension == unit.dimension && !q.dimension.isNone -> unit.number(q.value.re)
+                    q.dimension.isNone -> q.value.re
+                    else -> null.also { problem("$key: $v is not in units of ${unit.dimension}") }
+                }
+            } catch (ex: Exception) {
+                problem("$key: ${ex.message}")
+                null
+            }
+        }
         fun flag(key: String) = m?.get(key)?.let { it == true || it == "true" }
         val log = flag("log") ?: false
         var min = number("min")
@@ -193,12 +224,13 @@ object Plots {
         if (m?.get("step") != null && step == null) problem("an axis step must be a number above 0")
         return Axis(
             label = m?.get("label")?.toString() ?: defaultLabel,
-            unit = unit,
+            unit = unit.text,
             min = min,
             max = max,
             grid = flag("grid") ?: true,
             log = log,
             step = step,
+            math = if (m?.get("label") != null) emptyList() else math,
         )
     }
 

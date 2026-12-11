@@ -267,8 +267,13 @@ fun SheetView(
                                                         if (again && session.table != null) {
                                                             TableEditor.key(session, CellKey.Edit)
                                                         } else if (again) {
-                                                            session.leave()
-                                                            session.resultAt(px, py)?.let { (r, k) -> host.editResultFormat(session, r, k) }
+                                                            // On a plot: its settings, as YAML (docs/plots.md#editing-on-the-plot).
+                                                            val plot = session.layout.hit(px, py)?.first as? pub.beermat.app.page.PlotView
+                                                            if (plot != null) session.plotSettings(plot.index)
+                                                            else {
+                                                                session.leave()
+                                                                session.resultAt(px, py)?.let { (r, k) -> host.editResultFormat(session, r, k) }
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -311,10 +316,15 @@ fun SheetView(
                     }
                 }
                 imageMenu?.let { (at, index) ->
-                    TableMenu(at, title = "Image", items = listOf("Copy as image"), onDismiss = { imageMenu = null }) { _ ->
+                    val isPlot = session.layout.views.firstOrNull { it.index == index } is pub.beermat.app.page.PlotView
+                    TableMenu(at, title = if (isPlot) "Plot" else "Image", items = listOfNotNull("Copy as image", "Plot settings (YAML)…".takeIf { isPlot }), onDismiss = { imageMenu = null }) { item ->
                         imageMenu = null
-                        session.guard(Unit) { session.layout.views.firstOrNull { it.index == index }?.let { host.copyImage(regionPng(session, it)) } }
-                        focus.requestFocus()
+                        session.guard(Unit) {
+                            if (item == "Copy as image") session.layout.views.firstOrNull { it.index == index }?.let { host.copyImage(regionPng(session, it)) }
+                            else session.plotSettings(index)
+                        }
+                        if (item == "Copy as image") focus.requestFocus()
+                        onChange()
                     }
                 }
                 tableMenu?.let { at ->

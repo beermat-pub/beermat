@@ -11,6 +11,8 @@ Each version's section here becomes the notes of its release on GitHub ([docs/re
 - **Copy, cut and paste part of an equation**: with part of it selected (Space), Ctrl+C copies only that, Ctrl+X cuts it, and Ctrl+V pastes into an empty slot or over the selection ([#12](https://github.com/beermat-pub/beermat/issues/12)).
 - **Right steps out of brackets**: at the end of what a bracket holds, the right arrow selects the whole bracket, and at the end of the statement it widens the selection as Space does ([#13](https://github.com/beermat-pub/beermat/issues/13)).
 - **Typing in a denominator stays there**: `a/b*c` is now a over b·c; Space widens to the whole fraction to multiply it. And `a*b`, Space, `*c` is a·b·c, without brackets ([#14](https://github.com/beermat-pub/beermat/issues/14)).
+- **Plots are edited on the plot**: click a plot and type its curves' y left of the frame, its x below, and the limits at the corners, in math as anywhere on the page, Greek letters and subscripts included. A comma adds a curve. The axes are labelled with the expressions, drawn as math. Double-click a plot (or right-click → Plot settings) for its other settings ([#19](https://github.com/beermat-pub/beermat/issues/19)).
+- **Plot limits with units**: an axis's min and max can be quantities, such as `20 kN*m`, or expressions.
 - **Align regions**: Format → Align, or the toolbar's new Arrange palette, lines up the selected regions' left edges, right edges, tops or bottoms, to tidy a sheet ([#16](https://github.com/beermat-pub/beermat/issues/16)).
 - **Fixed**: typing in the middle of a text region or a plot's settings put the characters at the end instead, so a plot's range couldn't be changed ([#18](https://github.com/beermat-pub/beermat/issues/18)).
 

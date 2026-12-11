@@ -85,6 +85,9 @@ class MathLayout(
     /** This layout for a sheet whose units are [units] and whose `*` is drawn as [multiplication]. */
     fun forSheet(units: Units, multiplication: Multiplication) = MathLayout(metrics, size, units, tagged, drafts, multiplication, scroll)
 
+    /** This layout at font size [s] (a plot's labels and slots). */
+    fun sized(s: Float) = MathLayout(metrics, s, units, tagged, drafts, multiplication, scroll)
+
     /** This layout for the statement being edited (see the class comment); [drafts] should be an identity map. */
     fun editing(drafts: Map<Expr, String>) = MathLayout(metrics, size, units, true, drafts, multiplication, scroll)
 
@@ -225,6 +228,21 @@ class MathLayout(
         val taken = mutableListOf<IntRange>()
         return found.filter { (r, _) -> taken.none { r.first <= it.last && it.first <= r.last }.also { if (it) taken += r } }
             .sortedBy { it.first.first }
+    }
+
+    /** A plot axis's label (docs/plots.md): [exprs] as math, between commas, then the [unit] in brackets. */
+    fun axisLabel(exprs: List<String>, unit: String?): Box {
+        val parts = mutableListOf<Box>()
+        exprs.forEachIndexed { k, e ->
+            if (k > 0) parts += text(", ", size)
+            parts += parsedOrText(e, size)
+        }
+        if (unit != null) {
+            parts += text(" [", size)
+            parts += parsedOrText(unit, size)
+            parts += text("]", size)
+        }
+        return Group.row(parts)
     }
 
     private fun parsedOrText(t: String, s: Float): Box = try {

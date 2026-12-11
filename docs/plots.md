@@ -25,7 +25,33 @@ axes:
 
 ## Inserting
 
-`@` on an empty spot of the page, Insert → X-Y plot, or the `∿` button on the Insert palette puts a working example at the crosshair (sin x from 0 to 2π), opened as its YAML to change. Clicking a plot opens its YAML again; leaving it (Escape, or clicking elsewhere) draws it. In the YAML, as in a text region, `Ctrl+G` turns the letter before the caret Greek (`p` → `π`), and `_` starts a name's subscript (`σ_max`), as in the [linear syntax](syntax.md). A form for the settings may come later; the YAML is what the file holds.
+`@` on an empty spot of the page, Insert → X-Y plot, or the `∿` button on the Insert palette puts a working example at the crosshair (sin x from 0 to 2π), with the cursor in its first trace's y.
+
+## Editing on the plot
+
+Decided with Dan on 2026-12-11 (#19): a plot is edited where it is drawn, in math, as on paper. Clicking a plot shows its **slots**, each an expression typed with the math editor (Greek with Ctrl+G, subscripts with `.`, operators, functions), the clicked one taking the cursor:
+
+```
+   y max ┌──────────────────────┐
+         │                      │
+ M(x)    │        curves        │
+ V(x)    │                      │
+   y min └──────────────────────┘
+          x min      x      x max
+```
+
+| Slot | Where | In the YAML |
+|---|---|---|
+| each trace's y | left of the frame, one under another | `traces[k].y` |
+| x | below the frame, in the middle | the variable of `x:` (`x: t = …` for another name), or, without a range, the data (`x: d`) |
+| x min, x max | below the frame's bottom corners | the ends of the range `x: a .. b` (a stepped range keeps its step); without a range, `axes.x.min` and `max` |
+| y min, y max | left of the frame's bottom and top corners | `axes.y.min` and `max`; empty is automatic |
+
+- **Tab** and Shift+Tab go from slot to slot, after the empty slots inside one. **`,`** at the top of a y slot adds a trace after it (as in Mathcad), and **Backspace** in an empty y slot removes its trace (not the last one). Escape, or a click elsewhere, leaves the plot; the plot redraws as you type.
+- The axis limits may be numbers (in the axis's display unit), expressions, or quantities with units (`20 kN*m`), converted to the axis's unit.
+- **Everything else** (units, labels, line styles, log axes, the title, samples, the second axis, parametric traces) is in the YAML: **double-click** the plot, or right-click → Plot settings (YAML)…. In the YAML, as in a text region, `Ctrl+G` turns the letter before the caret Greek (`p` → `π`), and `_` starts a name's subscript (`σ_max`), as in the [linear syntax](syntax.md).
+- The file holds the YAML, as before. Changing a slot writes the YAML back in block style, keeping the other settings (comments in it are not kept).
+- **Axis labels are math**: without a `label:`, the y axis shows the traces' expressions and the x axis the variable, drawn as math (so `σ_max` and `φ` show as such), with the unit in brackets after them. A `label:` is plain text, as before.
 
 ## Evaluation
 
@@ -50,4 +76,5 @@ Problems (a missing `x`, a trace that fails everywhere, a unit of the wrong dime
 ## Not yet
 
 - Exporting plots in Markdown and LaTeX (a placeholder line is written for now).
-- Several x variables in one plot; equal scales on both axes (an ellipse is drawn as wide as the frame); a title or label in math rather than plain text.
+- Several x variables in one plot; equal scales on both axes (an ellipse is drawn as wide as the frame); a title in math rather than plain text.
+- A form for the YAML-only settings (units, styles, log axes).

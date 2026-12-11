@@ -87,7 +87,7 @@ M(1.5 m) = ?
 M(L/2) = ?
 ```
 
-To draw it, press **@** on an empty spot (or **Insert → X-Y plot**). A small example plot appears, open as its settings. Change them to:
+To draw it, press **@** on an empty spot (or **Insert → X-Y plot**). A small example plot appears, its curve's y (`sin(x)`) selected: type `M(x)` over it, then **Tab** to the x range's ends below the frame and type `0 m` and `L`. For a title and the unit, double-click the plot to open its settings, and change them to:
 
 ```yaml
 title: Bending moment

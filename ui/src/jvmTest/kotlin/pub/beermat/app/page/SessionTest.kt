@@ -4,6 +4,7 @@ import pub.beermat.app.editor.Key
 import pub.beermat.app.math.MathLayout
 import pub.beermat.app.math.SkiaMath
 import pub.beermat.format.MathRegion
+import pub.beermat.format.PlotRegion
 import pub.beermat.format.Regions
 import pub.beermat.format.TextRegion
 import pub.beermat.format.WorksheetText
@@ -37,10 +38,10 @@ class SessionTest {
     }
 
     @Test
-    fun `@ at the crosshair inserts a plot that draws, open for editing`() {
+    fun `@ at the crosshair inserts a plot that draws, its y open for editing`() {
         val s = Session("", math)
         s.type("@")
-        assertTrue(s.textEditing != null)
+        assertTrue(s.editing != null && s.textEditing == null)
         val plot = s.layout.calculation.plots.single()
         assertTrue(plot.problems.isEmpty(), plot.problems.toString())
         assertTrue("```plot {#p1 x=0 y=0}\nx: 0 .. 2*π" in s.save(), s.save())
@@ -473,6 +474,40 @@ class SessionTest {
         s.leave()
         val c = s.layout.views.first { it.region is MathRegion && (it.region as MathRegion).lines.single().source == "c := 3" }
         assertEquals(1, s.layout.pieces[c.index].single().page)
+    }
+
+    @Test
+    fun `a plot is edited in its slots`() {
+        val s = Session("", math)
+        s.click(s.format.margin + 10f, s.format.margin + 10f)
+        s.insertPlot()
+        fun body() = (s.regions.single() as PlotRegion).body
+        // The y selected whole: typing adds to it; `,` at its top adds a trace.
+        s.type("+cos(x)")
+        assertTrue(s.key(Key.Type(',')))
+        s.type("2*x")
+        // Tab goes on to x, its ends, then the y limits.
+        repeat(4) { assertTrue(s.key(Key.Tab)) }
+        s.type("-2")
+        s.leave()
+        assertEquals(listOf("x: 0 .. 2*π", "traces:", "  - y: sin(x) + cos(x)", "  - y: 2*x", "axes:", "  y:", "    min: -2"), body())
+        val v = s.layout.views.single() as PlotView
+        assertEquals(listOf("sin(x) + cos(x)", "2*x"), v.data!!.y.math)
+        assertTrue(v.labels.y != null && v.labels.x != null, "labels drawn as math")
+        // A click on a slot edits it; Backspace in an emptied y removes its trace.
+        val second = v.slots.indexOfFirst { it.slot == pub.beermat.format.PlotSlots.Slot(pub.beermat.format.PlotSlots.Kind.Y, 1) }
+        val slot = v.slots[second]
+        s.click(s.format.margin + v.x + slot.x + slot.box.width - 1f, s.format.margin + v.y + slot.baseline - 2f)
+        repeat(3) { assertTrue(s.key(Key.Backspace)) }
+        assertEquals("?", s.editing?.state?.text)
+        assertTrue(s.key(Key.Backspace))
+        s.leave()
+        assertEquals(listOf("x: 0 .. 2*π", "traces:", "  - y: sin(x) + cos(x)", "axes:", "  y:", "    min: -2"), body())
+        // `:` can't make a slot a definition; the settings open as YAML.
+        s.click(s.format.margin + v.x + slot.x + 2f, s.format.margin + v.y + v.slots[0].baseline - 2f)
+        assertTrue(!s.key(Key.Type(':')))
+        s.plotSettings(0)
+        assertEquals(0 to null, s.textEditing)
     }
 
     @Test

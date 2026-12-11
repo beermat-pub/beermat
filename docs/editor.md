@@ -42,7 +42,7 @@ The editor works on the expression tree, never on text: keystrokes insert or wra
 | `;` | a range | `1..?` |
 | `,` | the next argument of a call, or the second value of a range | |
 | `"` | a string (in an empty slot); in an empty spot of the page, a text region | |
-| `@` | in an empty spot of the page, an X-Y plot (a working example, opened as its YAML; also Insert → X-Y plot and the Insert palette) | |
+| `@` | in an empty spot of the page, an X-Y plot (a working example, its y selected to type over, [plots.md](plots.md#editing-on-the-plot); also Insert → X-Y plot and the Insert palette) | |
 | `Ctrl+G` | the Greek letter for the character before the caret (again, back to the Latin one). `f` gives the straight ϕ and `j` the curly φ, as LaTeX names them (`\phi` and `\varphi`; two different names; Dan, 2026-12-11), `v` gives ϖ | `α` |
 | `Ctrl+B`, `Ctrl+I` | the current name bold, or italic (plain); with neither, upright | `\bf F` |
 | `Ctrl+Shift+K` | special text mode: every key goes into the name (`*`, `%`, `/`, spaces…) until `Ctrl+Shift+K` again; on an empty slot it starts a name. The status bar says when it is on; the toolbar's Style palette has it too | `` `θ*` `` |

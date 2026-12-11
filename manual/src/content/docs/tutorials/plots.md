@@ -7,19 +7,31 @@ A plot draws one or more curves against a variable. It sees the definitions abov
 
 ## Insert one
 
-Press **@** on an empty spot of the page, choose **Insert → X-Y plot**, or click the plot button on the Insert palette. A working example appears (a sine wave), open as its settings, which are a few lines of text:
+Press **@** on an empty spot of the page, choose **Insert → X-Y plot**, or click the plot button on the Insert palette. A working example appears (a sine wave), with its y selected, ready to change.
+
+## Type on the plot
+
+Click a plot and its **slots** appear around it, each a piece of math you type as anywhere else on the page (Greek letters with Ctrl+G, subscripts with `.`):
+
+- **left of the frame**, each curve's y, one under another;
+- **below it**, the variable x, with where it starts and ends under the bottom corners;
+- **beside the left corners**, the y axis's lowest and highest values (empty: they fit the curves).
+
+**Tab** goes from slot to slot. A **comma** after a y adds another curve, and **Backspace** in an empty y takes its curve away. The plot redraws as you type; **Escape**, or a click elsewhere, leaves it. The axes are labelled with what you typed, as math.
+
+The limits can be numbers (in the axis's unit), or quantities such as `20 kN*m`.
+
+## Its settings
+
+Everything else (units, labels, line styles, log scales, a title, a second axis) is in the plot's settings: **double-click** the plot, or right-click it and choose **Plot settings**. They are a few lines of text (YAML):
 
 ```yaml
 x: 0 .. 2*π
 traces:
   - y: sin(x)
-    label: sin(x)
-axes:
-  x: { grid: true }
-  y: { grid: true }
 ```
 
-Change them, then press **Escape** (or click elsewhere) to draw the plot. Click the plot again to change it.
+Change them, then press **Escape** (or click elsewhere) to draw the plot.
 
 ## A function of x
 

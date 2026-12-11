@@ -12,7 +12,9 @@ import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.PathEffect
 import org.jetbrains.skia.Rect
+import pub.beermat.app.math.Box
 import pub.beermat.app.math.SkiaMath
+import pub.beermat.app.page.PlotLabels
 import pub.beermat.engine.display.NumberFormat
 import pub.beermat.engine.display.ResultFormat
 import pub.beermat.engine.display.Rounding
@@ -82,13 +84,23 @@ object PlotPainter {
         }
     }
 
-    fun paint(canvas: Canvas, data: PlotData, x: Float, y: Float, width: Float, height: Float, textSize: Float = 12f) {
+    /** The frame the curves are drawn in, from the plot's corner: room left for the ticks and labels, and the title. */
+    fun frame(data: PlotData?, width: Float, height: Float, textSize: Float): Rect = Rect(
+        4.2f * textSize,
+        (if (data?.title != null) 2.2f else 0.8f) * textSize,
+        width - (if (data?.y2 != null) 4.2f * textSize else 0.8f * textSize),
+        height - 3.2f * textSize,
+    )
+
+    /** Draws [data] at ([x], [y]); the axis [labels] laid out as math, where there are some, replace the plain ones. */
+    fun paint(canvas: Canvas, data: PlotData, x: Float, y: Float, width: Float, height: Float, textSize: Float = 12f, labels: PlotLabels? = null) {
         val font = SkiaMath.font(textSize)
         val text = Paint().apply { color = 0xFF1A1A1A.toInt(); isAntiAlias = true }
-        val left = x + 4.2f * textSize
-        val right = x + width - (if (data.y2 != null) 4.2f * textSize else 0.8f * textSize)
-        val top = y + (if (data.title != null) 2.2f else 0.8f) * textSize
-        val bottom = y + height - 3.2f * textSize
+        val f = frame(data, width, height, textSize)
+        val left = x + f.left
+        val right = x + f.right
+        val top = y + f.top
+        val bottom = y + f.bottom
         val area = Rect(left, top, right, bottom)
 
         data.title?.let { t ->
@@ -133,16 +145,18 @@ object PlotPainter {
 
         // Axis labels: x below, y rotated on the left (and the right axis on the right).
         val xl = display(data.x.label)
-        canvas.drawString(xl, (left + right) / 2 - font.measureTextWidth(xl) / 2, bottom + 2.7f * textSize, font, text)
-        fun vertical(label: String, at: Float) {
+        val xMath = labels?.x
+        if (xMath != null) SkiaMath.paint(canvas, xMath, (left + right) / 2 - xMath.width / 2, bottom + 2.7f * textSize)
+        else canvas.drawString(xl, (left + right) / 2 - font.measureTextWidth(xl) / 2, bottom + 2.7f * textSize, font, text)
+        fun vertical(label: String, math: Box?, at: Float) {
             canvas.save()
-            canvas.translate(at, (top + bottom) / 2 + font.measureTextWidth(label) / 2)
+            canvas.translate(at, (top + bottom) / 2 + (math?.width ?: font.measureTextWidth(label)) / 2)
             canvas.rotate(-90f)
-            canvas.drawString(label, 0f, 0f, font, text)
+            if (math != null) SkiaMath.paint(canvas, math, 0f, 0f) else canvas.drawString(label, 0f, 0f, font, text)
             canvas.restore()
         }
-        vertical(display(data.y.label), x + 0.9f * textSize)
-        data.y2?.let { vertical(display(it.label), x + width - 0.2f * textSize) }
+        vertical(display(data.y.label), labels?.y, x + 0.9f * textSize)
+        data.y2?.let { vertical(display(it.label), labels?.y2, x + width - 0.2f * textSize) }
 
         // Curves, clipped to the frame, broken where a point is missing (or can't be drawn on a log axis).
         canvas.save()

@@ -134,4 +134,35 @@ class PlotsTest {
         assertEquals(listOf(0.0, 1.0, 0.0, -1.0, 0.0), s.ys.map { (it * 1e9).roundToLong() / 1e9 + 0.0 })
         assertEquals("2 m*cos(t) [m]", p.data.x.label)
     }
+
+    @Test
+    fun `labels as math, and limits as expressions`() {
+        val p = plot(
+            """
+            |```calc
+            |L := 6 m
+            |q := 12 kN/m
+            |M(x) := q*x*(L - x)/2
+            |```
+            |```plot
+            |x: 0 m .. L
+            |traces:
+            |  - y: M(x)
+            |    unit: kN*m
+            |axes:
+            |  y: { min: -L*q*1 m/100, max: 60 kN*m }
+            |```
+            |""",
+        )
+        assertEquals(emptyList(), p.problems)
+        val d = p.data!!
+        assertEquals(listOf("M(x)"), d.y.math)
+        assertEquals(listOf("x"), d.x.math)
+        assertEquals(60.0, d.y.max!!, 1e-9)
+        assertEquals(-0.72, d.y.min!!, 1e-9)
+        // A label of its own is plain text, and the wrong units are a problem.
+        val q = plot(beam.replace("samples: 7", "samples: 7\naxes:\n  y: { max: 3 m }"))
+        assertEquals(emptyList(), q.data!!.y.math)
+        assertTrue(q.problems.single().startsWith("max: 3 m is not in units of"), q.problems.toString())
+    }
 }

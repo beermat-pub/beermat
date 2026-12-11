@@ -156,14 +156,27 @@ object PagePainter {
             is MathView -> v.statements.forEachIndexed { k, s ->
                 SkiaMath.paint(canvas, s.box, 0f, s.baseline)
                 s.error?.let { SkiaMath.paint(canvas, it, 0f, s.errorBaseline) }
-                if (editing != null && editing.statement == k) cursor(canvas, s, editing)
+                if (editing != null && editing.statement == k) cursor(canvas, s.box, s.baseline, editing)
             }
             is TextView -> v.paragraph.paint(canvas, 0f, 0f)
             is TableView -> v.grid.paint(canvas, overlay.table?.takeIf { it.region == v.index })
             is PlotView -> {
-                v.data?.let { PlotPainter.paint(canvas, it, 0f, 0f, v.width, v.height - 14f * v.problems.size, 9f) }
+                v.data?.let { PlotPainter.paint(canvas, it, 0f, 0f, v.width, v.height - 14f * v.problems.size, SheetLayout.PLOT_TEXT, v.labels) }
                 v.problems.forEachIndexed { k, p ->
                     canvas.drawString(p, 0f, v.height - 14f * (v.problems.size - k) + 11f, SkiaMath.font(9f), fill(RED))
+                }
+                // Being edited: its slots over it, on white, the cursor in one (docs/plots.md#editing-on-the-plot).
+                if (editing != null && !print) v.slots.forEachIndexed { k, slot ->
+                    val r = SkRect.makeXYWH(slot.x - 2f, slot.top - 1f, slot.box.width + 4f, slot.box.ascent + slot.box.descent + 2f)
+                    canvas.drawRect(r, fill(0xFFFFFFFF.toInt()))
+                    canvas.drawRect(r, stroke(0x55000000, 0.6f, dashed = true))
+                    SkiaMath.paint(canvas, slot.box, slot.x, slot.baseline)
+                    if (editing.statement == k) {
+                        canvas.save()
+                        canvas.translate(slot.x, 0f)
+                        cursor(canvas, slot.box, slot.baseline, editing)
+                        canvas.restore()
+                    }
                 }
             }
             is ImageView -> Pictures.paint(canvas, v.picture, v.width, v.height, (v.region as pub.beermat.format.ImageRegion).alt)
@@ -240,10 +253,10 @@ object PagePainter {
     }
 
     /** The insertion cursor:the selection underlined, and a bar at its side (or the caret, while typing). */
-    private fun cursor(canvas: Canvas, s: StatementView, editing: Editing) {
+    private fun cursor(canvas: Canvas, box: pub.beermat.app.math.Box, baseline: Float, editing: Editing) {
         val c = editing.state.cursor
-        if (c.operator) return operator(canvas, s, c.path)
-        val r = BoxPaths.rect(s.box, c.path, 0f, s.baseline) ?: return
+        if (c.operator) return operator(canvas, box, baseline, c.path)
+        val r = BoxPaths.rect(box, c.path, 0f, baseline) ?: return
         val p = stroke(BLUE, 1.1f)
         val bottom = r.bottom + 1.5f
         canvas.drawLine(r.x, bottom, r.right, bottom, p)
@@ -257,9 +270,9 @@ object PagePainter {
     }
 
     /** An operator selected by Backspace, to be replaced: the gap between its operands shaded (beside them, or between a fraction's two). */
-    private fun operator(canvas: Canvas, s: StatementView, path: List<Int>) {
-        val a = BoxPaths.rect(s.box, path + 0, 0f, s.baseline) ?: return
-        val b = BoxPaths.rect(s.box, path + 1, 0f, s.baseline) ?: return
+    private fun operator(canvas: Canvas, box: pub.beermat.app.math.Box, baseline: Float, path: List<Int>) {
+        val a = BoxPaths.rect(box, path + 0, 0f, baseline) ?: return
+        val b = BoxPaths.rect(box, path + 1, 0f, baseline) ?: return
         val shade = if (b.x >= a.right - 0.5f) {
             SkRect.makeLTRB(a.right, minOf(a.top, b.top), maxOf(b.x, a.right + 2f), maxOf(a.bottom, b.bottom))
         } else {

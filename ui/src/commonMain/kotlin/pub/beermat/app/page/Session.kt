@@ -295,7 +295,8 @@ class Session(text: String, private val math: MathLayout) {
                 if (cell == null || index < 0) textEditing = index.takeIf { it >= 0 }?.let { it to null }
                 else table = TableCursor(index, cell.first, cell.second)
             }
-            is TextView, is PlotView -> {
+            is PlotView -> clickPlot(view, rx, ry)
+            is TextView -> {
                 leave()
                 textEditing = view.index to null
                 crosshair = null
@@ -319,6 +320,88 @@ class Session(text: String, private val math: MathLayout) {
         }
     }
 
+    /**
+     * A click on a plot: the slot under it takes the cursor, or else the first trace's y
+     * (docs/plots.md#editing-on-the-plot). Within the slot being edited, the cursor moves.
+     */
+    private fun clickPlot(view: PlotView, rx: Float, ry: Float) {
+        val k = view.slotAt(rx, ry)
+        val current = editing
+        if (current != null && current.region == view.index && k == current.statement) {
+            val slot = view.slots[k]
+            BoxPaths.at(slot.box, rx - slot.x, ry, 0f, slot.baseline)?.let { path -> setEditing(current.copy(state = select(current.state, slot.baseline, path, rx - slot.x, slot.box)), changed = false) }
+            return
+        }
+        leave()
+        val v = layout.views.firstOrNull { it.region === view.region } as? PlotView ?: return
+        val index = k ?: 0
+        val slot = v.slots.getOrNull(index) ?: return
+        val state = slotState(v, index)
+        val tagged = layout.math.sized(SheetLayout.PLOT_MATH).editing(emptyMap()).statement(state.statement)
+        val path = if (k == null) null else BoxPaths.at(tagged, rx - slot.x, ry, 0f, slot.baseline)
+        setEditing(Editing(v.index, index, if (path == null) state else select(state, slot.baseline, path, rx - slot.x, tagged)), changed = false)
+        crosshair = null
+    }
+
+    /** Editing slot [k] of a plot: its expression, the cursor at its end. */
+    private fun slotState(v: PlotView, k: Int): EditState {
+        val text = pub.beermat.format.PlotSlots.read((v.region as PlotRegion).body).getOrNull(k)?.second
+        val e = text?.let { runCatching { Parser.parseExpression(it) }.getOrNull() } ?: Placeholder
+        return EditState.of(ExprStatement(e))
+    }
+
+    /** Whether the statement being edited is a plot's slot. */
+    private val inPlot: Boolean get() = editing?.let { regions.getOrNull(it.region) is PlotRegion } == true
+
+    /** Moves from the plot slot being edited to the one [by] slots on (wrapping round), committing it first. */
+    private fun plotSlot(by: Int): Boolean {
+        val e = editing ?: return false
+        commitEditing()
+        editing = null
+        relayout()
+        val v = layout.views.firstOrNull { it.index == e.region } as? PlotView ?: return false
+        if (v.slots.isEmpty()) return false
+        val k = ((e.statement + by) % v.slots.size + v.slots.size) % v.slots.size
+        setEditing(Editing(v.index, k, slotState(v, k)), changed = false)
+        return true
+    }
+
+    /** `,` at the top of a plot's y slot: a new trace after it, the cursor in its y. Backspace in an empty y: the trace goes. */
+    private fun plotKey(k: Key): Boolean? {
+        val e = editing ?: return null
+        val r = regions[e.region] as PlotRegion
+        val slots = pub.beermat.format.PlotSlots.read(r.body)
+        val slot = slots.getOrNull(e.statement)?.first ?: return null
+        val isY = slot.kind == pub.beermat.format.PlotSlots.Kind.Y
+        val st = Editor.commit(e.state)
+        val empty = st.statement == ExprStatement(Placeholder)
+        return when {
+            k == Key.Tab || k == Key.BackTab -> Editor.key(e.state, k)?.let { setEditing(e.copy(state = it), changed = false); true } ?: plotSlot(if (k == Key.Tab) 1 else -1)
+            isY && k == Key.Type(',') && Editor.key(e.state, k) == null -> {
+                snapshot()
+                commitEditing()
+                val body = pub.beermat.format.PlotSlots.addTrace((regions[e.region] as PlotRegion).body, slot.trace)
+                regions = regions.toMutableList().also { it[e.region] = (regions[e.region] as PlotRegion).copy(body = body) }
+                changed()
+                val v = layout.views.first { it.index == e.region } as PlotView
+                setEditing(Editing(e.region, e.statement + 1, slotState(v, e.statement + 1)))
+                true
+            }
+            isY && empty && k == Key.Backspace && slots.count { it.first.kind == pub.beermat.format.PlotSlots.Kind.Y } > 1 -> {
+                snapshot()
+                val body = pub.beermat.format.PlotSlots.removeTrace(r.body, slot.trace)
+                regions = regions.toMutableList().also { it[e.region] = r.copy(body = body) }
+                editing = null
+                changed()
+                val v = layout.views.first { it.index == e.region } as PlotView
+                val prev = maxOf(0, e.statement - 1)
+                setEditing(Editing(e.region, prev, slotState(v, prev)))
+                true
+            }
+            else -> null
+        }
+    }
+
     private fun clickMath(view: MathView, rx: Float, ry: Float) {
         val k = view.statements.indexOfFirst { ry <= it.bottom + SheetLayout.STATEMENT_GAP / 2 }.let { if (it < 0) view.statements.lastIndex else it }
         if (k < 0) return
@@ -326,7 +409,7 @@ class Session(text: String, private val math: MathLayout) {
         val current = editing
         if (current != null && current.region == view.index && current.statement == k) {
             // Within the statement being edited: move the cursor.
-            BoxPaths.at(sv.box, rx, ry, 0f, sv.baseline)?.let { path -> setEditing(current.copy(state = select(current.state, sv, path, rx)), changed = false) }
+            BoxPaths.at(sv.box, rx, ry, 0f, sv.baseline)?.let { path -> setEditing(current.copy(state = select(current.state, sv.baseline, path, rx, sv.box)), changed = false) }
             return
         }
         leave()
@@ -344,14 +427,14 @@ class Session(text: String, private val math: MathLayout) {
         val tagged = layout.math.editing(emptyMap()).statement(parsed, parts?.number, parts?.unit)
         val path = BoxPaths.at(tagged, rx, ry, 0f, s.baseline)
         val state = EditState.of(parsed)
-        setEditing(Editing(v.index, k, if (path == null) state else select(state, s, path, rx, tagged)), changed = false)
+        setEditing(Editing(v.index, k, if (path == null) state else select(state, s.baseline, path, rx, tagged)), changed = false)
         crosshair = null
     }
 
     /** The cursor at [path], with the caret where the click fell in a name or number. */
-    private fun select(state: EditState, sv: StatementView, path: List<Int>, rx: Float, box: pub.beermat.app.math.Box = sv.box): EditState {
+    private fun select(state: EditState, baseline: Float, path: List<Int>, rx: Float, box: pub.beermat.app.math.Box): EditState {
         val node = Nodes.at(state.statement, path)
-        val r = BoxPaths.rect(box, path, 0f, sv.baseline)
+        val r = BoxPaths.rect(box, path, 0f, baseline)
         val len = when (node) {
             is pub.beermat.engine.syntax.Id -> node.label.length
             is pub.beermat.engine.syntax.Num -> node.text.length
@@ -391,6 +474,11 @@ class Session(text: String, private val math: MathLayout) {
         if (k == Key.Type('=') && e != null && e.state.statement is ExprStatement) {
             val name = (Editor.key(e.state, k)?.statement as? Evaluate)?.expr as? Id
             if (name != null && !known(name)) return edit(typing = true) { Editor.key(it, Key.Type(':')) }
+        }
+        if (inPlot) {
+            plotKey(k)?.let { return it }
+            // A plot's slot holds an expression: `:` or `=` can't make it a statement.
+            return edit(typing = k is Key.Type) { Editor.key(it, k)?.takeIf { s -> s.statement is ExprStatement } }
         }
         return edit(typing = k is Key.Type) { Editor.key(it, k) }
     }
@@ -576,6 +664,7 @@ class Session(text: String, private val math: MathLayout) {
     /** Tab: the next placeholder; with none left (or only the crosshair), the next math region. Shift+Tab goes back. */
     fun tab(back: Boolean): Boolean {
         if (key(if (back) Key.BackTab else Key.Tab)) return true
+        if (inPlot) return false
         val maths = layout.views.filterIsInstance<MathView>().filter { !it.hidden }
         val here = editing?.region
         val c = crosshair
@@ -599,6 +688,17 @@ class Session(text: String, private val math: MathLayout) {
 
     private fun commitEditing(remove: Boolean = false) {
         val e = editing ?: return
+        (regions.getOrNull(e.region) as? PlotRegion)?.let { p ->
+            // A plot's slot goes back into its YAML (an emptied y removes its trace, when there are others).
+            val slot = pub.beermat.format.PlotSlots.read(p.body).getOrNull(e.statement)?.first
+            val text = Printer.print(Editor.commit(e.state).statement)
+            val before = pub.beermat.format.PlotSlots.read(p.body).getOrNull(e.statement)?.second
+            if (slot != null && text.takeIf { it != "?" } != before) {
+                regions = regions.toMutableList().also { it[e.region] = p.copy(body = pub.beermat.format.PlotSlots.write(p.body, slot, text)) }
+            }
+            if (remove) editing = null
+            return
+        }
         val r = regions.getOrNull(e.region) as? MathRegion ?: return
         val st = Editor.commit(e.state).statement
         val empty = st is ExprStatement && st.expr == Placeholder
@@ -989,9 +1089,20 @@ class Session(text: String, private val math: MathLayout) {
         val r = PlotRegion(Attributes.NONE, PLOT_TEMPLATE.lines()).movedTo(c.first, c.second)
         regions = regions + r
         sortRegions()
-        textEditing = regions.indexOfFirst { it === r } to null
         crosshair = null
         changed()
+        // Its first trace's y selected whole, ready to change or add to.
+        val v = layout.views.first { it.region === r } as PlotView
+        setEditing(Editing(v.index, 0, slotState(v, 0).let { it.copy(cursor = Cursor(listOf(0))) }), changed = false)
+    }
+
+    /** A plot's settings as its YAML, to change what has no slot (double-click, or right-click → Plot settings). */
+    fun plotSettings(index: Int) {
+        if (regions.getOrNull(index) !is PlotRegion) return
+        val r = regions[index]
+        leave()
+        textEditing = regions.indexOfFirst { it === r }.takeIf { it >= 0 }?.let { it to null }
+        crosshair = null
     }
 
     /**
@@ -1330,10 +1441,6 @@ class Session(text: String, private val math: MathLayout) {
             x: 0 .. 2*π
             traces:
               - y: sin(x)
-                label: sin(x)
-            axes:
-              x: { grid: true }
-              y: { grid: true }
         """.trimIndent()
     }
 

@@ -27,6 +27,7 @@ import pub.beermat.format.MathRegion
 import pub.beermat.format.PageBreak
 import pub.beermat.format.PlotData
 import pub.beermat.format.PlotRegion
+import pub.beermat.format.PlotSlots
 import pub.beermat.format.Region
 import pub.beermat.format.Regions
 import pub.beermat.format.TableRegion
@@ -59,8 +60,28 @@ class MathView(index: Int, region: Region, x: Float, y: Float, width: Float, hei
 class TextView(index: Int, region: Region, x: Float, y: Float, width: Float, height: Float, hidden: Boolean, val paragraph: Paragraph) :
     RegionView(index, region, x, y, width, height, hidden)
 
-class PlotView(index: Int, region: Region, x: Float, y: Float, width: Float, height: Float, hidden: Boolean, val data: PlotData?, val problems: List<String>) :
-    RegionView(index, region, x, y, width, height, hidden)
+/**
+ * A plot: its [data] (null when it can't be drawn) and [problems]; its axis [labels] drawn as math;
+ * and its [slots], the expressions around it that a click edits (docs/plots.md#editing-on-the-plot).
+ */
+class PlotView(
+    index: Int, region: Region, x: Float, y: Float, width: Float, height: Float, hidden: Boolean,
+    val data: PlotData?, val problems: List<String>, val slots: List<PlotSlotView> = emptyList(), val labels: PlotLabels = PlotLabels(),
+) : RegionView(index, region, x, y, width, height, hidden) {
+    /** The slot at ([rx], [ry]) from the plot's corner, a few points around it counting; its index in [slots]. */
+    fun slotAt(rx: Float, ry: Float): Int? = slots.indices.firstOrNull { k ->
+        val s = slots[k]
+        rx >= s.x - 3f && rx <= s.x + s.box.width + 3f && ry >= s.top - 3f && ry <= s.top + s.box.ascent + s.box.descent + 3f
+    }
+}
+
+/** A plot's slot laid out: its math [box], its top-left corner at ([x], [top]) from the plot's corner. */
+class PlotSlotView(val slot: pub.beermat.format.PlotSlots.Slot, val x: Float, val top: Float, val box: Box) {
+    val baseline: Float get() = top + box.ascent
+}
+
+/** A plot's axis labels as math, where they have no `label:` of their own: null ones are drawn as plain text. */
+class PlotLabels(val x: Box? = null, val y: Box? = null, val y2: Box? = null)
 
 /** A picture, [width] by [height] points; [picture] is null when it can't be read. */
 class ImageView(index: Int, region: Region, x: Float, y: Float, width: Float, height: Float, hidden: Boolean, val picture: Pictures.Picture?) :
@@ -175,7 +196,16 @@ class SheetLayout(
             base: HostFile? = null,
             scroll: Map<Pair<Int, Int>, Pair<Int, Int>> = emptyMap(),
         ): SheetLayout {
-            val evaluated = regions.mapIndexed { i, r -> if (editing != null && i == editing.region && r is MathRegion) withStatement(r, editing.statement, editing.state.text) else r }
+            val evaluated = regions.mapIndexed { i, r ->
+                when {
+                    editing == null || i != editing.region -> r
+                    r is MathRegion -> withStatement(r, editing.statement, editing.state.text)
+                    // A plot redraws as its slot is typed (an emptied slot keeps what it had until it's left).
+                    r is PlotRegion -> PlotSlots.read(r.body).getOrNull(editing.statement)?.first
+                        ?.takeIf { editing.state.text != "?" }?.let { slot -> r.copy(body = PlotSlots.write(r.body, slot, editing.state.text)) } ?: r
+                    else -> r
+                }
+            }
             val sheet = Regions.sheet(frontmatter, evaluated)
             val calc = Calculation.of(sheet, base)
             val layout = math.forSheet(Units.of(calc.lines.mapNotNull { it.parsed }), calc.settings.multiplication)
@@ -217,7 +247,11 @@ class SheetLayout(
                         val o = calc.plots.getOrNull(plot++)
                         val w = r.attributes["w"]?.toFloatOrNull() ?: 420f
                         val h = r.attributes["h"]?.toFloatOrNull() ?: 260f
-                        PlotView(i, r, x, y, w, h + 14f * (o?.problems?.size ?: 0), hidden, o?.data, o?.problems ?: emptyList())
+                        PlotView(
+                            i, r, x, y, w, h + 14f * (o?.problems?.size ?: 0), hidden, o?.data, o?.problems ?: emptyList(),
+                            plotSlots(r, o?.data, w, h, layout, editing?.takeIf { it.region == i }),
+                            plotLabels(o?.data, layout),
+                        )
                     }
                     is TableRegion -> {
                         val o = calc.tables.getOrNull(tableCount++)
@@ -285,6 +319,53 @@ class SheetLayout(
         }
 
         /** The leaf being typed, drawn as typed (`1.`, `M_`). */
+        /** The size of a plot's labels and slots, and of its other text (as PagePainter draws it). */
+        const val PLOT_MATH = 10f
+        const val PLOT_TEXT = 9f
+
+        /**
+         * A plot's slots (docs/plots.md#editing-on-the-plot), placed around its frame: the traces' y
+         * left of it, one under another; x below it, its ends under the bottom corners; the y limits
+         * beside the left corners. The one being edited is laid out from [editing].
+         */
+        private fun plotSlots(r: PlotRegion, data: PlotData?, w: Float, h: Float, layout: MathLayout, editing: Editing?): List<PlotSlotView> {
+            val small = layout.sized(PLOT_MATH)
+            val frame = pub.beermat.app.plot.PlotPainter.frame(data, w, h, PLOT_TEXT)
+            val boxes = PlotSlots.read(r.body).mapIndexed { k, (slot, text) ->
+                val box = if (editing != null && editing.statement == k) {
+                    small.editing(drafts(editing.state)).statement(editing.state.statement)
+                } else {
+                    val e = text?.let { runCatching { pub.beermat.engine.syntax.Parser.parseExpression(it) }.getOrNull() } ?: pub.beermat.engine.syntax.Placeholder
+                    small.statement(pub.beermat.engine.syntax.ExprStatement(e))
+                }
+                slot to box
+            }
+            val gap = 3f
+            val ys = boxes.filter { it.first.kind == PlotSlots.Kind.Y }
+            val stack = ys.sumOf { (it.second.ascent + it.second.descent).toDouble() }.toFloat() + gap * (ys.size - 1)
+            var yTop = (frame.top + frame.bottom) / 2 - stack / 2
+            fun height(b: Box) = b.ascent + b.descent
+            return boxes.map { (slot, b) ->
+                val (x, top) = when (slot.kind) {
+                    PlotSlots.Kind.Y -> ((frame.left - 6f - b.width).coerceAtLeast(0f) to yTop).also { yTop += height(b) + gap }
+                    PlotSlots.Kind.X -> (frame.left + frame.right) / 2 - b.width / 2 to frame.bottom + 1.7f * PLOT_TEXT
+                    PlotSlots.Kind.X_MIN -> frame.left to frame.bottom + 0.3f * PLOT_TEXT
+                    PlotSlots.Kind.X_MAX -> frame.right - b.width to frame.bottom + 0.3f * PLOT_TEXT
+                    PlotSlots.Kind.Y_MAX -> (frame.left - 6f - b.width).coerceAtLeast(0f) to frame.top
+                    PlotSlots.Kind.Y_MIN -> (frame.left - 6f - b.width).coerceAtLeast(0f) to frame.bottom - height(b)
+                }
+                PlotSlotView(slot, x, top, b)
+            }
+        }
+
+        /** The axis labels drawn as math, where they have no `label:` of their own. */
+        private fun plotLabels(data: PlotData?, layout: MathLayout): PlotLabels {
+            data ?: return PlotLabels()
+            val small = layout.sized(PLOT_MATH)
+            fun label(a: pub.beermat.format.Axis?) = a?.takeIf { it.math.isNotEmpty() }?.let { small.axisLabel(it.math, it.unit) }
+            return PlotLabels(label(data.x), label(data.y), label(data.y2))
+        }
+
         private fun drafts(s: EditState): Map<Expr, String> {
             val d = s.cursor.draft ?: return emptyMap()
             val shown = d.shown() ?: return emptyMap()
